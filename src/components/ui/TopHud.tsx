@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Globe2,
+  Palette,
   Users,
   Volume2,
   VolumeX,
@@ -24,6 +25,7 @@ export function TopHud() {
   const isAudioEnabled = useWorldStore((s) => s.isAudioEnabled);
   const isAutoOrbit = useWorldStore((s) => s.isAutoOrbit);
   const isUiHidden = useWorldStore((s) => s.isUiHidden);
+  const isThemePanelOpen = useWorldStore((s) => s.isThemePanelOpen);
 
   const toggleRain = useWorldStore((s) => s.toggleRain);
   const toggleAudio = useWorldStore((s) => s.toggleAudio);
@@ -31,7 +33,9 @@ export function TopHud() {
   const toggleUiHidden = useWorldStore((s) => s.toggleUiHidden);
   const setWorldModalOpen = useWorldStore((s) => s.setWorldModalOpen);
   const setInviteModalOpen = useWorldStore((s) => s.setInviteModalOpen);
+  const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
 
+  const isArchipelago = activeWorldId === 'archipelago';
   const world = getWorldById(activeWorldId);
   const periodId = getTimePeriodFromHour(timeHours);
   const periodMeta = getTimePeriodMeta(timeHours);
@@ -62,7 +66,7 @@ export function TopHud() {
           <span className="tabular-nums text-[#3E3125]">{clockText}</span>
           <span>·</span>
           <span>{periodMeta.badgeText}</span>
-          {isRaining && (
+          {!isArchipelago && isRaining && (
             <>
               <span>·</span>
               <span className="text-[#568198]">Mưa nhẹ</span>
@@ -78,8 +82,16 @@ export function TopHud() {
         </p>
       </div>
 
-      {/* Top-Right: Compact Pill Actions */}
+      {/* Top-Right: Compact Pill Actions (No falling snow button) */}
       <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:justify-end sm:gap-2">
+        {isArchipelago && (
+          <PillButton
+            icon={<Palette className="h-3.5 w-3.5" />}
+            label="Đổi Theme Đảo"
+            active={isThemePanelOpen}
+            onClick={() => setThemePanelOpen(!isThemePanelOpen)}
+          />
+        )}
         <PillButton
           icon={<Globe2 className="h-3.5 w-3.5" />}
           label="Thế giới"
@@ -90,15 +102,19 @@ export function TopHud() {
           label={`Mời bạn (${room.players.length}/${room.maxPlayers})`}
           onClick={() => setInviteModalOpen(true)}
         />
+        {!isArchipelago && (
+          <PillButton
+            icon={<CloudRain className="h-3.5 w-3.5" />}
+            label="Trời mưa"
+            active={isRaining}
+            onClick={toggleRain}
+          />
+        )}
         <PillButton
-          icon={<CloudRain className="h-3.5 w-3.5" />}
-          label="Trời mưa"
-          active={isRaining}
-          onClick={toggleRain}
-        />
-        <PillButton
-          icon={isAudioEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-          label="Suối & Mưa"
+          icon={
+            isAudioEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />
+          }
+          label="Âm thanh"
           active={isAudioEnabled}
           onClick={toggleAudio}
         />

@@ -17,7 +17,7 @@ export function ToastBanner() {
   if (!toast) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-40 z-30 flex justify-center px-4 sm:bottom-36">
+    <div className="pointer-events-none fixed inset-x-0 bottom-48 z-40 flex justify-center px-4 sm:bottom-44">
       <div className="paper-card flex max-w-md items-center gap-2.5 rounded-2xl px-4 py-2.5 text-xs">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFE3CC] text-[#C87544]">
           <Sparkles className="h-3.5 w-3.5" />

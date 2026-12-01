@@ -1,6 +1,16 @@
 export type TimePeriodId = 'morning' | 'noon' | 'evening' | 'night';
 
-export type CameraPresetId = 'overview' | 'teahouse' | 'waterfall' | 'pets';
+export type IslandSlotId = 'island-1' | 'island-2' | 'island-3' | 'island-4';
+
+export type SmallIslandThemeId = 'japanese' | 'roman' | 'hobbit' | 'meadow';
+
+export type CameraPresetId =
+  | 'overview'
+  | 'lobby'
+  | IslandSlotId
+  | 'teahouse'
+  | 'waterfall'
+  | 'pets';
 
 export type WorldStatus = 'unlocked' | 'locked';
 
@@ -15,6 +25,11 @@ export interface CameraPreset {
   label: string;
   position: [number, number, number];
   target: [number, number, number];
+}
+
+export interface CameraLimits {
+  minDistance: number;
+  maxDistance: number;
 }
 
 export interface TimeKeyframe {
@@ -66,7 +81,9 @@ export interface WorldDefinition {
   previewGradient: string;
   accentColor: string;
   description: string;
+  interactionHint: string;
   moodByPeriod: Record<TimePeriodId, string>;
+  cameraLimits: CameraLimits;
   cameraPresets: CameraPreset[];
   atmosphereKeyframes: TimeKeyframe[];
 }

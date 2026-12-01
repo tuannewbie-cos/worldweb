@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import type { CameraPresetId, TimePeriodId, ToastNotice } from '@/types/world';
+import type {
+  CameraPresetId,
+  IslandSlotId,
+  SmallIslandThemeId,
+  TimePeriodId,
+  ToastNotice,
+} from '@/types/world';
 
 const PERIOD_HOURS: Record<TimePeriodId, number> = {
   morning: 8.25,
@@ -7,6 +13,57 @@ const PERIOD_HOURS: Record<TimePeriodId, number> = {
   evening: 17.5,
   night: 22.0,
 };
+
+const ISLAND_THEMES_STORAGE_KEY = 'worldweb:archipelago-island-themes:v1';
+
+export const DEFAULT_ISLAND_THEMES: Record<IslandSlotId, SmallIslandThemeId> = {
+  'island-1': 'japanese',
+  'island-2': 'roman',
+  'island-3': 'hobbit',
+  'island-4': 'meadow',
+};
+
+const VALID_THEME_IDS: readonly SmallIslandThemeId[] = ['japanese', 'roman', 'hobbit', 'meadow'];
+
+function isValidThemeId(value: unknown): value is SmallIslandThemeId {
+  return typeof value === 'string' && VALID_THEME_IDS.includes(value as SmallIslandThemeId);
+}
+
+function loadStoredIslandThemes(): Record<IslandSlotId, SmallIslandThemeId> {
+  if (typeof window === 'undefined') return { ...DEFAULT_ISLAND_THEMES };
+  try {
+    const raw = window.localStorage.getItem(ISLAND_THEMES_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_ISLAND_THEMES };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_ISLAND_THEMES };
+    const record = parsed as Record<string, unknown>;
+    return {
+      'island-1': isValidThemeId(record['island-1'])
+        ? record['island-1']
+        : DEFAULT_ISLAND_THEMES['island-1'],
+      'island-2': isValidThemeId(record['island-2'])
+        ? record['island-2']
+        : DEFAULT_ISLAND_THEMES['island-2'],
+      'island-3': isValidThemeId(record['island-3'])
+        ? record['island-3']
+        : DEFAULT_ISLAND_THEMES['island-3'],
+      'island-4': isValidThemeId(record['island-4'])
+        ? record['island-4']
+        : DEFAULT_ISLAND_THEMES['island-4'],
+    };
+  } catch {
+    return { ...DEFAULT_ISLAND_THEMES };
+  }
+}
+
+function saveStoredIslandThemes(themes: Record<IslandSlotId, SmallIslandThemeId>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ISLAND_THEMES_STORAGE_KEY, JSON.stringify(themes));
+  } catch {
+    // Ignore storage quota or privacy-mode errors gracefully
+  }
+}
 
 interface WorldStoreState {
   activeWorldId: string;
@@ -20,6 +77,9 @@ interface WorldStoreState {
   cameraRequestId: number;
   isWorldModalOpen: boolean;
   isInviteModalOpen: boolean;
+  isThemePanelOpen: boolean;
+  focusedIslandSlot: IslandSlotId | null;
+  islandThemes: Record<IslandSlotId, SmallIslandThemeId>;
   toast: ToastNotice | null;
 
   setActiveWorldId: (worldId: string) => void;
@@ -35,6 +95,9 @@ interface WorldStoreState {
   selectCameraPreset: (preset: CameraPresetId) => void;
   setWorldModalOpen: (open: boolean) => void;
   setInviteModalOpen: (open: boolean) => void;
+  setThemePanelOpen: (open: boolean, focusSlot?: IslandSlotId | null) => void;
+  setIslandTheme: (slotId: IslandSlotId, themeId: SmallIslandThemeId) => void;
+  resetIslandThemes: () => void;
   showToast: (title: string, detail?: string) => void;
   clearToast: () => void;
 }
@@ -42,7 +105,7 @@ interface WorldStoreState {
 let toastSeq = 0;
 
 export const useWorldStore = create<WorldStoreState>((set) => ({
-  activeWorldId: 'island-meadow',
+  activeWorldId: 'archipelago',
   timeHours: 8.25,
   isPlayingCycle: false,
   isRaining: false,
@@ -53,9 +116,18 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   cameraRequestId: 0,
   isWorldModalOpen: false,
   isInviteModalOpen: false,
+  isThemePanelOpen: false,
+  focusedIslandSlot: null,
+  islandThemes: loadStoredIslandThemes(),
   toast: null,
 
-  setActiveWorldId: (worldId) => set({ activeWorldId: worldId }),
+  setActiveWorldId: (worldId) =>
+    set((state) => ({
+      activeWorldId: worldId,
+      activeCameraPreset: 'overview',
+      cameraRequestId: state.cameraRequestId + 1,
+      isThemePanelOpen: false,
+    })),
 
   setTimeHours: (hours) => {
     const normalized = ((hours % 24) + 24) % 24;
@@ -97,10 +169,36 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
     })),
 
   setWorldModalOpen: (open) =>
-    set({ isWorldModalOpen: open, ...(open ? { isInviteModalOpen: false } : {}) }),
+    set({
+      isWorldModalOpen: open,
+      ...(open ? { isInviteModalOpen: false, isThemePanelOpen: false } : {}),
+    }),
 
   setInviteModalOpen: (open) =>
-    set({ isInviteModalOpen: open, ...(open ? { isWorldModalOpen: false } : {}) }),
+    set({
+      isInviteModalOpen: open,
+      ...(open ? { isWorldModalOpen: false, isThemePanelOpen: false } : {}),
+    }),
+
+  setThemePanelOpen: (open, focusSlot = null) =>
+    set({
+      isThemePanelOpen: open,
+      focusedIslandSlot: open ? focusSlot : null,
+      ...(open ? { isWorldModalOpen: false, isInviteModalOpen: false } : {}),
+    }),
+
+  setIslandTheme: (slotId, themeId) =>
+    set((state) => {
+      const next = { ...state.islandThemes, [slotId]: themeId };
+      saveStoredIslandThemes(next);
+      return { islandThemes: next };
+    }),
+
+  resetIslandThemes: () => {
+    const defaults = { ...DEFAULT_ISLAND_THEMES };
+    saveStoredIslandThemes(defaults);
+    set({ islandThemes: defaults });
+  },
 
   showToast: (title, detail) => {
     toastSeq += 1;

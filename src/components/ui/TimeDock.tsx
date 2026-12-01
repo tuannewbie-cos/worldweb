@@ -26,7 +26,7 @@ export function TimeDock() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex justify-center px-3 sm:bottom-5">
-      <div className="paper-card pointer-events-auto w-full max-w-2xl rounded-3xl px-4 py-3 sm:px-5 sm:py-3.5">
+      <div className="paper-card pointer-events-auto w-full max-w-3xl rounded-3xl px-4 py-3 sm:px-5 sm:py-3.5">
         {/* Row 1: 4 Time Period Buttons */}
         <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-[#EAE1CF]/75 p-1">
           {TIME_PERIODS.map((period) => {
@@ -83,10 +83,10 @@ export function TimeDock() {
         <div className="mt-2.5 flex flex-col gap-2 border-t border-[#DFD5C0]/80 pt-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 text-[11px] text-[#766655]">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#D98B5F]" />
-            <span>Chạm cây hoa, thuyền giấy, quán trà hoặc ô Pet</span>
+            <span>{world.interactionHint}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1 sm:shrink-0 sm:flex-nowrap">
             <Camera className="mr-0.5 hidden h-3.5 w-3.5 text-[#8A7A68] sm:inline-block" />
             {world.cameraPresets.map((preset) => {
               const isSelected = activeCameraPreset === preset.id;
@@ -95,7 +95,7 @@ export function TimeDock() {
                   key={preset.id}
                   type="button"
                   onClick={() => selectCameraPreset(preset.id)}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                  className={`cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                     isSelected
                       ? 'bg-[#6E9375] text-[#FBF8F1] shadow-xs'
                       : 'bg-[#ECE4D4]/85 text-[#534435] hover:bg-[#E3D8C2]'

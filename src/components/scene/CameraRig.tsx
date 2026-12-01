@@ -16,14 +16,17 @@ export function CameraRig() {
   const isPlayingCycle = useWorldStore((s) => s.isPlayingCycle);
   const advanceTimeHours = useWorldStore((s) => s.advanceTimeHours);
 
-  const targetPosRef = useRef(new THREE.Vector3(15.5, 10.4, 16.5));
-  const targetLookRef = useRef(new THREE.Vector3(0, 0.3, 0.4));
+  const world = getWorldById(activeWorldId);
+
+  const targetPosRef = useRef(new THREE.Vector3(12, 39, 57));
+  const targetLookRef = useRef(new THREE.Vector3(0, -2.2, 1.5));
   const isTransitioningRef = useRef(false);
 
   useEffect(() => {
-    const world = getWorldById(activeWorldId);
+    const activeWorld = getWorldById(activeWorldId);
     const preset =
-      world.cameraPresets.find((p) => p.id === activeCameraPreset) ?? world.cameraPresets[0];
+      activeWorld.cameraPresets.find((p) => p.id === activeCameraPreset) ??
+      activeWorld.cameraPresets[0];
     if (!preset) return;
 
     targetPosRef.current.set(...preset.position);
@@ -34,7 +37,6 @@ export function CameraRig() {
   useFrame((_, delta) => {
     const clampedDelta = Math.min(delta, 0.1);
 
-    // Advance virtual day-night cycle smoothly when Play is enabled
     if (isPlayingCycle) {
       advanceTimeHours(clampedDelta * 0.52);
     }
@@ -47,7 +49,7 @@ export function CameraRig() {
 
       const posDist = camera.position.distanceTo(targetPosRef.current);
       const lookDist = controlsRef.current.target.distanceTo(targetLookRef.current);
-      if (posDist < 0.05 && lookDist < 0.05) {
+      if (posDist < 0.08 && lookDist < 0.08) {
         isTransitioningRef.current = false;
       }
     }
@@ -60,14 +62,13 @@ export function CameraRig() {
       enableDamping
       dampingFactor={0.06}
       enablePan={false}
-      minDistance={6.2}
-      maxDistance={24.5}
-      minPolarAngle={0.24}
-      maxPolarAngle={Math.PI * 0.475}
+      minDistance={world.cameraLimits.minDistance}
+      maxDistance={world.cameraLimits.maxDistance}
+      minPolarAngle={0.2}
+      maxPolarAngle={Math.PI * 0.48}
       autoRotate={isAutoOrbit}
-      autoRotateSpeed={0.62}
+      autoRotateSpeed={0.55}
       onStart={() => {
-        // Yield immediately to user drag / pinch
         isTransitioningRef.current = false;
       }}
     />
