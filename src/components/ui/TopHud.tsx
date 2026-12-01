@@ -1,0 +1,143 @@
+import {
+  CloudRain,
+  Compass,
+  Eye,
+  EyeOff,
+  Globe2,
+  Users,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { useWorldStore } from '@/store/useWorldStore';
+import {
+  formatVirtualClock,
+  getTimePeriodFromHour,
+  getTimePeriodMeta,
+  getWorldById,
+} from '@/worlds/registry';
+import { multiplayerService } from '@/services/multiplayer/mockProvider';
+
+export function TopHud() {
+  const activeWorldId = useWorldStore((s) => s.activeWorldId);
+  const timeHours = useWorldStore((s) => s.timeHours);
+  const isRaining = useWorldStore((s) => s.isRaining);
+  const isAudioEnabled = useWorldStore((s) => s.isAudioEnabled);
+  const isAutoOrbit = useWorldStore((s) => s.isAutoOrbit);
+  const isUiHidden = useWorldStore((s) => s.isUiHidden);
+
+  const toggleRain = useWorldStore((s) => s.toggleRain);
+  const toggleAudio = useWorldStore((s) => s.toggleAudio);
+  const toggleAutoOrbit = useWorldStore((s) => s.toggleAutoOrbit);
+  const toggleUiHidden = useWorldStore((s) => s.toggleUiHidden);
+  const setWorldModalOpen = useWorldStore((s) => s.setWorldModalOpen);
+  const setInviteModalOpen = useWorldStore((s) => s.setInviteModalOpen);
+
+  const world = getWorldById(activeWorldId);
+  const periodId = getTimePeriodFromHour(timeHours);
+  const periodMeta = getTimePeriodMeta(timeHours);
+  const clockText = formatVirtualClock(timeHours);
+  const room = multiplayerService.getRoomState();
+
+  if (isUiHidden) {
+    return (
+      <div className="pointer-events-none fixed top-4 right-4 z-30">
+        <button
+          type="button"
+          onClick={toggleUiHidden}
+          className="paper-pill pointer-events-auto flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#3E3125] transition hover:bg-[#F7F3E9]"
+        >
+          <Eye className="h-3.5 w-3.5" />
+          <span>Hiện UI</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-3 p-3.5 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+      {/* Top-Left: Virtual Clock + World Name + Mood Sentence */}
+      <div className="paper-card pointer-events-auto max-w-xs rounded-2xl px-4 py-3 sm:max-w-sm">
+        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wide text-[#766655]">
+          <span className="inline-block h-2 w-2 rounded-full bg-[#D98B5F]" />
+          <span className="tabular-nums text-[#3E3125]">{clockText}</span>
+          <span>·</span>
+          <span>{periodMeta.badgeText}</span>
+          {isRaining && (
+            <>
+              <span>·</span>
+              <span className="text-[#568198]">Mưa nhẹ</span>
+            </>
+          )}
+        </div>
+
+        <h1 className="mt-1 text-base font-bold tracking-tight text-[#3E3125] sm:text-lg">
+          {world.name}
+        </h1>
+        <p className="mt-0.5 text-xs leading-relaxed text-[#6E5F50]">
+          {world.moodByPeriod[periodId]}
+        </p>
+      </div>
+
+      {/* Top-Right: Compact Pill Actions */}
+      <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:justify-end sm:gap-2">
+        <PillButton
+          icon={<Globe2 className="h-3.5 w-3.5" />}
+          label="Thế giới"
+          onClick={() => setWorldModalOpen(true)}
+        />
+        <PillButton
+          icon={<Users className="h-3.5 w-3.5" />}
+          label={`Mời bạn (${room.players.length}/${room.maxPlayers})`}
+          onClick={() => setInviteModalOpen(true)}
+        />
+        <PillButton
+          icon={<CloudRain className="h-3.5 w-3.5" />}
+          label="Trời mưa"
+          active={isRaining}
+          onClick={toggleRain}
+        />
+        <PillButton
+          icon={isAudioEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+          label="Suối & Mưa"
+          active={isAudioEnabled}
+          onClick={toggleAudio}
+        />
+        <PillButton
+          icon={<Compass className="h-3.5 w-3.5" />}
+          label="Dạo quanh"
+          active={isAutoOrbit}
+          onClick={toggleAutoOrbit}
+        />
+        <PillButton
+          icon={<EyeOff className="h-3.5 w-3.5" />}
+          label="Giấu UI"
+          onClick={toggleUiHidden}
+        />
+      </div>
+    </header>
+  );
+}
+
+interface PillButtonProps {
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+}
+
+function PillButton({ icon, label, active = false, onClick }: PillButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`paper-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
+        active
+          ? '!border-[#5B4635] !bg-[#4A3A2B] !text-[#F7F3E9] shadow-md'
+          : 'text-[#3E3125] hover:bg-[#FAF6EE]'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}

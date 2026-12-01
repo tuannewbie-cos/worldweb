@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #F7F3E9;
+  --color-paper-border: #DFD5C0;
+  --color-ink: #3E3125;
+  --color-ink-muted: #766655;
+  --color-accent-warm: #D98B5F;
+  --color-accent-sage: #6E9375;
+  --color-accent-sky: #6FA3B8;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+  }
+}
+
+.paper-card {
+  background-color: rgba(247, 243, 233, 0.9);
+  border: 1px solid rgba(206, 193, 169, 0.72);
+  box-shadow:
+    0 10px 30px -10px rgba(62, 49, 37, 0.16),
+    0 2px 6px -1px rgba(62, 49, 37, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.paper-pill {
+  background-color: rgba(247, 243, 233, 0.88);
+  border: 1px solid rgba(206, 193, 169, 0.78);
+  box-shadow:
+    0 6px 18px -8px rgba(62, 49, 37, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Custom warm range slider */
+input[type="range"].paper-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].paper-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #E7C28D 0%, #8CBBD1 35%, #E79B6C 70%, #4E5B85 100%);
+  border: 1px solid rgba(62, 49, 37, 0.14);
+}
+
+input[type="range"].paper-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #F7F3E9;
+  border: 2px solid #5B4635;
+  box-shadow: 0 2px 6px rgba(62, 49, 37, 0.25);
+  margin-top: -6px;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].paper-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].paper-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #E7C28D 0%, #8CBBD1 35%, #E79B6C 70%, #4E5B85 100%);
+  border: 1px solid rgba(62, 49, 37, 0.14);
+}
+
+input[type="range"].paper-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #F7F3E9;
+  border: 2px solid #5B4635;
+  box-shadow: 0 2px 6px rgba(62, 49, 37, 0.25);
+}
