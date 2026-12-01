@@ -25,9 +25,10 @@ export interface SmallIslandThemeMeta {
   rockColor: string;
 }
 
-export const LOBBY_OUTER_RADIUS = 10.8;
-export const LOBBY_WATER_RADIUS = 9.5;
-export const SMALL_ISLAND_RADIUS = 5.35;
+/** 2.5x expanded archipelago dimensions */
+export const LOBBY_OUTER_RADIUS = 27.0;
+export const LOBBY_WATER_RADIUS = 23.6;
+export const SMALL_ISLAND_RADIUS = 13.4;
 
 function makeSlot(
   id: IslandSlotId,
@@ -48,15 +49,15 @@ function makeSlot(
     rotationY: Math.atan2(-x, -z),
     bobPhase,
     bobSpeed,
-    bobAmplitude: 0.17,
+    bobAmplitude: 0.34,
   };
 }
 
 export const ISLAND_SLOTS: IslandSlotConfig[] = [
-  makeSlot('island-1', 1, 'Đông-Bắc', 17.5, 0.75, -17.5, 0.2, 0.56),
-  makeSlot('island-2', 2, 'Tây-Bắc', -17.5, 1.15, -17.5, 1.85, 0.52),
-  makeSlot('island-3', 3, 'Tây-Nam', -17.5, 0.55, 17.5, 3.4, 0.58),
-  makeSlot('island-4', 4, 'Đông-Nam', 17.5, 0.95, 17.5, 4.95, 0.54),
+  makeSlot('island-1', 1, 'Đông-Bắc', 48, 2.0, -48, 0.2, 0.45),
+  makeSlot('island-2', 2, 'Tây-Bắc', -48, 3.2, -48, 1.85, 0.42),
+  makeSlot('island-3', 3, 'Tây-Nam', -48, 1.4, 48, 3.4, 0.48),
+  makeSlot('island-4', 4, 'Đông-Nam', 48, 2.6, 48, 4.95, 0.44),
 ];
 
 export const SMALL_ISLAND_THEMES: SmallIslandThemeMeta[] = [
@@ -64,21 +65,21 @@ export const SMALL_ISLAND_THEMES: SmallIslandThemeMeta[] = [
     id: 'japanese',
     name: 'Nhật Bản',
     shortName: 'Nhật Bản',
-    subtitle: 'Đền mái xanh, cổng Torii đỏ, rừng tre & hoa anh đào',
+    subtitle: 'Chùa mái cong, hồ cá Koi, trà thất, vườn thiền & rừng tre',
     accentColor: '#C95A49',
     swatchGradient: 'linear-gradient(135deg, #F3B8C8 0%, #6D9354 55%, #D97A42 100%)',
-    grassColor: '#88B16A',
+    grassColor: '#86B067',
     soilColor: '#9E7D5E',
-    rockColor: '#7B7F86',
+    rockColor: '#787C84',
   },
   {
     id: 'roman',
     name: 'La Mã',
     shortName: 'La Mã',
-    subtitle: 'Đền đá cổ điển, mái đỏ gạch, giàn vòm hoa rực rỡ',
+    subtitle: 'Đền cổ điển, hồ phản chiếu, cầu dẫn nước, đài phun & bách xanh',
     accentColor: '#B85443',
     swatchGradient: 'linear-gradient(135deg, #EAE5DC 0%, #C65A47 55%, #759C68 100%)',
-    grassColor: '#92B875',
+    grassColor: '#90B672',
     soilColor: '#B9A68B',
     rockColor: '#9A968E',
   },
@@ -86,10 +87,10 @@ export const SMALL_ISLAND_THEMES: SmallIslandThemeMeta[] = [
     id: 'hobbit',
     name: 'Nhà Hobbit',
     shortName: 'Nhà Hobbit',
-    subtitle: 'Nhà gỗ sườn đồi xanh, cửa tròn, ống khói & vườn lúa',
+    subtitle: 'Làng 3 nhà đồi cỏ, cối xay nước, giếng đá & vườn bí ngô',
     accentColor: '#7B9B54',
     swatchGradient: 'linear-gradient(135deg, #74A356 0%, #C79258 55%, #E7CA78 100%)',
-    grassColor: '#78A656',
+    grassColor: '#75A453',
     soilColor: '#8D6748',
     rockColor: '#735F4E',
   },
@@ -97,7 +98,7 @@ export const SMALL_ISLAND_THEMES: SmallIslandThemeMeta[] = [
     id: 'meadow',
     name: 'Đảo Bình Yên',
     shortName: 'Bình Yên',
-    subtitle: 'Quán trà gỗ ấm, suối ngọc, cầu nhỏ & ô đất Pet',
+    subtitle: 'Quán trà, chòi gỗ, hồ thác 2 tầng, thuyền giấy & 5 ô đất Pet',
     accentColor: '#6E9375',
     swatchGradient: 'linear-gradient(135deg, #98CBE2 0%, #F4C4D0 52%, #8FB87B 100%)',
     grassColor: '#93BA74',

@@ -7,19 +7,20 @@ import { SmallIslandContainer } from './SmallIslandContainer';
 
 interface ArchipelagoWorldProps {
   atmosphere: InterpolatedAtmosphere;
+  isRaining: boolean;
 }
 
-export function ArchipelagoWorld({ atmosphere }: ArchipelagoWorldProps) {
+export function ArchipelagoWorld({ atmosphere, isRaining }: ArchipelagoWorldProps) {
   const islandThemes = useWorldStore((s) => s.islandThemes);
 
   return (
     <group>
-      <ArchipelagoAtmosphere atmosphere={atmosphere} />
+      <ArchipelagoAtmosphere atmosphere={atmosphere} isRaining={isRaining} />
 
-      {/* Central Winter Christmas Lobby Island at [0, 0, 0] */}
+      {/* Central 2.5x Winter Christmas Lobby Island at [0, 0, 0] */}
       <WinterLobbyIsland lampStrength={atmosphere.lampStrength} />
 
-      {/* 4 Symmetrical Customizable Satellite Islands */}
+      {/* 4 Symmetrical 2.5x Customizable Satellite Islands */}
       {ISLAND_SLOTS.map((slot) => (
         <SmallIslandContainer
           key={slot.id}

@@ -11,6 +11,7 @@ class AmbientAudioEngine {
   private isInitialized = false;
   private isEnabled = false;
   private isRaining = false;
+  private volume = 0.7;
 
   private init(): void {
     if (this.isInitialized || typeof window === 'undefined') return;
@@ -132,9 +133,24 @@ class AmbientAudioEngine {
     const now = this.ctx.currentTime;
     this.masterGain.gain.cancelScheduledValues(now);
     this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
-    this.masterGain.gain.linearRampToValueAtTime(enabled ? 0.55 : 0.0001, now + 0.6);
+    this.masterGain.gain.linearRampToValueAtTime(
+      enabled ? 0.55 * this.volume : 0.0001,
+      now + 0.6,
+    );
 
     this.syncRainGain();
+  }
+
+  public setVolume(volume: number): void {
+    this.volume = Math.max(0, Math.min(1, volume));
+    if (!this.ctx || !this.masterGain || !this.isEnabled) return;
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+    this.masterGain.gain.linearRampToValueAtTime(
+      Math.max(0.0001, 0.55 * this.volume),
+      now + 0.25,
+    );
   }
 
   public setRaining(raining: boolean): void {

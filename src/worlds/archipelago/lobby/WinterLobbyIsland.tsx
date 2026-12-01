@@ -16,8 +16,7 @@ export function WinterLobbyIsland({ lampStrength }: WinterLobbyIslandProps) {
   useFrame((state) => {
     if (!lobbyRef.current) return;
     const t = state.clock.elapsedTime;
-    // Calm, steady floating breath for the grand central hub
-    lobbyRef.current.position.y = Math.sin(t * 0.42) * 0.12;
+    lobbyRef.current.position.y = Math.sin(t * 0.38) * 0.22;
   });
 
   return (

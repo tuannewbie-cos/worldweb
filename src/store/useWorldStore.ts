@@ -71,6 +71,8 @@ interface WorldStoreState {
   isPlayingCycle: boolean;
   isRaining: boolean;
   isAudioEnabled: boolean;
+  isMusicEnabled: boolean;
+  audioVolume: number;
   isAutoOrbit: boolean;
   isUiHidden: boolean;
   activeCameraPreset: CameraPresetId;
@@ -78,6 +80,7 @@ interface WorldStoreState {
   isWorldModalOpen: boolean;
   isInviteModalOpen: boolean;
   isThemePanelOpen: boolean;
+  isAudioPanelOpen: boolean;
   focusedIslandSlot: IslandSlotId | null;
   islandThemes: Record<IslandSlotId, SmallIslandThemeId>;
   toast: ToastNotice | null;
@@ -89,6 +92,8 @@ interface WorldStoreState {
   togglePlayingCycle: () => void;
   toggleRain: () => void;
   toggleAudio: () => void;
+  toggleMusic: () => void;
+  setAudioVolume: (volume: number) => void;
   toggleAutoOrbit: () => void;
   setAutoOrbit: (value: boolean) => void;
   toggleUiHidden: () => void;
@@ -96,6 +101,7 @@ interface WorldStoreState {
   setWorldModalOpen: (open: boolean) => void;
   setInviteModalOpen: (open: boolean) => void;
   setThemePanelOpen: (open: boolean, focusSlot?: IslandSlotId | null) => void;
+  setAudioPanelOpen: (open: boolean) => void;
   setIslandTheme: (slotId: IslandSlotId, themeId: SmallIslandThemeId) => void;
   resetIslandThemes: () => void;
   showToast: (title: string, detail?: string) => void;
@@ -110,6 +116,8 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   isPlayingCycle: false,
   isRaining: false,
   isAudioEnabled: false,
+  isMusicEnabled: false,
+  audioVolume: 0.7,
   isAutoOrbit: false,
   isUiHidden: false,
   activeCameraPreset: 'overview',
@@ -117,6 +125,7 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   isWorldModalOpen: false,
   isInviteModalOpen: false,
   isThemePanelOpen: false,
+  isAudioPanelOpen: false,
   focusedIslandSlot: null,
   islandThemes: loadStoredIslandThemes(),
   toast: null,
@@ -127,6 +136,7 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
       activeCameraPreset: 'overview',
       cameraRequestId: state.cameraRequestId + 1,
       isThemePanelOpen: false,
+      isAudioPanelOpen: false,
     })),
 
   setTimeHours: (hours) => {
@@ -153,6 +163,12 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   toggleAudio: () =>
     set((state) => ({ isAudioEnabled: !state.isAudioEnabled })),
 
+  toggleMusic: () =>
+    set((state) => ({ isMusicEnabled: !state.isMusicEnabled })),
+
+  setAudioVolume: (volume) =>
+    set({ audioVolume: Math.max(0, Math.min(1, volume)) }),
+
   toggleAutoOrbit: () =>
     set((state) => ({ isAutoOrbit: !state.isAutoOrbit })),
 
@@ -171,20 +187,26 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   setWorldModalOpen: (open) =>
     set({
       isWorldModalOpen: open,
-      ...(open ? { isInviteModalOpen: false, isThemePanelOpen: false } : {}),
+      ...(open ? { isInviteModalOpen: false, isThemePanelOpen: false, isAudioPanelOpen: false } : {}),
     }),
 
   setInviteModalOpen: (open) =>
     set({
       isInviteModalOpen: open,
-      ...(open ? { isWorldModalOpen: false, isThemePanelOpen: false } : {}),
+      ...(open ? { isWorldModalOpen: false, isThemePanelOpen: false, isAudioPanelOpen: false } : {}),
     }),
 
   setThemePanelOpen: (open, focusSlot = null) =>
     set({
       isThemePanelOpen: open,
       focusedIslandSlot: open ? focusSlot : null,
-      ...(open ? { isWorldModalOpen: false, isInviteModalOpen: false } : {}),
+      ...(open ? { isWorldModalOpen: false, isInviteModalOpen: false, isAudioPanelOpen: false } : {}),
+    }),
+
+  setAudioPanelOpen: (open) =>
+    set({
+      isAudioPanelOpen: open,
+      ...(open ? { isWorldModalOpen: false, isInviteModalOpen: false, isThemePanelOpen: false } : {}),
     }),
 
   setIslandTheme: (slotId, themeId) =>

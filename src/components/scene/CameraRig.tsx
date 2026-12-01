@@ -18,8 +18,8 @@ export function CameraRig() {
 
   const world = getWorldById(activeWorldId);
 
-  const targetPosRef = useRef(new THREE.Vector3(12, 39, 57));
-  const targetLookRef = useRef(new THREE.Vector3(0, -2.2, 1.5));
+  const targetPosRef = useRef(new THREE.Vector3(30, 114, 162));
+  const targetLookRef = useRef(new THREE.Vector3(0, -10, 6));
   const isTransitioningRef = useRef(false);
 
   useEffect(() => {

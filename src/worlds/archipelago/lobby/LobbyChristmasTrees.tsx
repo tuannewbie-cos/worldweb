@@ -1,90 +1,84 @@
-interface LobbyChristmasTreesProps {
-  lampStrength: number;
-}
+import { useMemo } from 'react';
+import * as THREE from 'three';
+import { InstancedPropGroup, type InstanceTransform } from '../themes/InstancedGroups';
 
-interface ChristmasTreeProps {
-  position: [number, number, number];
-  scale: number;
+interface LobbyChristmasTreesProps {
   lampStrength: number;
 }
 
 const ORNAMENT_COLORS = ['#FF5A5F', '#FFD166', '#67E8F9', '#FF8C42'];
 
 const ORNAMENT_OFFSETS: Array<[number, number, number]> = [
-  [0.86, 1.05, 0.2],
-  [-0.75, 1.08, 0.45],
-  [0.12, 1.06, -0.88],
-  [-0.3, 1.05, -0.78],
-  [0.58, 1.72, -0.45],
-  [-0.68, 1.7, -0.1],
-  [0.25, 1.74, 0.65],
-  [-0.36, 2.32, 0.34],
-  [0.42, 2.35, -0.2],
-  [0.02, 2.34, -0.48],
+  [1.15, 1.4, 0.25],
+  [-1.02, 1.44, 0.58],
+  [0.16, 1.42, -1.18],
+  [-0.42, 1.4, -1.04],
+  [0.82, 2.35, -0.6],
+  [-0.92, 2.3, -0.14],
+  [0.34, 2.38, 0.88],
+  [-0.54, 3.25, 0.45],
+  [0.58, 3.28, -0.28],
+  [0.04, 3.26, -0.64],
+  [0.3, 4.1, 0.24],
+  [-0.28, 4.12, -0.24],
 ];
 
-function ChristmasTree({ position, scale, lampStrength }: ChristmasTreeProps) {
-  const bulbGlow = 0.55 + lampStrength * 2.4;
-  const starGlow = 0.7 + lampStrength * 2.8;
+function DecoratedChristmasTree({
+  position,
+  scale,
+  lampStrength,
+}: {
+  position: [number, number, number];
+  scale: number;
+  lampStrength: number;
+}) {
+  const bulbGlow = 0.6 + lampStrength * 2.5;
+  const starGlow = 0.75 + lampStrength * 3.0;
 
   return (
     <group position={position} scale={scale}>
-      {/* Trunk */}
-      <mesh position={[0, 0.38, 0]} castShadow>
-        <cylinderGeometry args={[0.16, 0.24, 0.76, 6]} />
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <cylinderGeometry args={[0.24, 0.34, 1.0, 6]} />
         <meshStandardMaterial color="#62412C" roughness={0.9} flatShading />
       </mesh>
+      {[
+        { y: 1.55, r: 1.55, h: 1.75, col: '#2A634A' },
+        { y: 2.55, r: 1.25, h: 1.55, col: '#317256' },
+        { y: 3.45, r: 0.92, h: 1.32, col: '#398162' },
+        { y: 4.25, r: 0.62, h: 1.08, col: '#42906D' },
+      ].map((tier, idx) => (
+        <group key={idx} position={[0, tier.y, 0]}>
+          <mesh castShadow receiveShadow>
+            <coneGeometry args={[tier.r, tier.h, 7]} />
+            <meshStandardMaterial color={tier.col} roughness={0.85} flatShading />
+          </mesh>
+          <mesh position={[0, 0.14, 0]} receiveShadow>
+            <coneGeometry args={[tier.r * 0.9, tier.h * 0.82, 7]} />
+            <meshStandardMaterial color="#F4F8FC" roughness={0.8} flatShading />
+          </mesh>
+        </group>
+      ))}
 
-      {/* Tier 1 bough + static snow cap */}
-      <mesh position={[0, 1.15, 0]} castShadow receiveShadow>
-        <coneGeometry args={[1.15, 1.35, 7]} />
-        <meshStandardMaterial color="#2D6A4F" roughness={0.85} flatShading />
-      </mesh>
-      <mesh position={[0, 1.24, 0]} receiveShadow>
-        <coneGeometry args={[1.06, 1.12, 7]} />
-        <meshStandardMaterial color="#F2F7FB" roughness={0.82} flatShading />
-      </mesh>
-
-      {/* Tier 2 bough + static snow cap */}
-      <mesh position={[0, 1.9, 0]} castShadow receiveShadow>
-        <coneGeometry args={[0.88, 1.15, 7]} />
-        <meshStandardMaterial color="#347A5B" roughness={0.85} flatShading />
-      </mesh>
-      <mesh position={[0, 1.98, 0]} receiveShadow>
-        <coneGeometry args={[0.8, 0.96, 7]} />
-        <meshStandardMaterial color="#F5F9FD" roughness={0.8} flatShading />
-      </mesh>
-
-      {/* Tier 3 top bough + static snow cap */}
-      <mesh position={[0, 2.55, 0]} castShadow receiveShadow>
-        <coneGeometry args={[0.6, 0.92, 7]} />
-        <meshStandardMaterial color="#3D8A67" roughness={0.84} flatShading />
-      </mesh>
-      <mesh position={[0, 2.63, 0]} receiveShadow>
-        <coneGeometry args={[0.53, 0.76, 7]} />
-        <meshStandardMaterial color="#F7FAFD" roughness={0.78} flatShading />
-      </mesh>
-
-      {/* Festive Emissive Christmas Ornaments (no pointLights for 60 FPS) */}
+      {/* Festive Emissive Ornament Bulbs */}
       {ORNAMENT_OFFSETS.map(([ox, oy, oz], idx) => {
         const col = ORNAMENT_COLORS[idx % ORNAMENT_COLORS.length];
         return (
           <mesh key={idx} position={[ox, oy, oz]}>
-            <octahedronGeometry args={[0.095, 0]} />
+            <octahedronGeometry args={[0.13, 0]} />
             <meshStandardMaterial
               color={col}
               emissive={col}
               emissiveIntensity={bulbGlow}
-              roughness={0.32}
+              roughness={0.3}
               flatShading
             />
           </mesh>
         );
       })}
 
-      {/* Golden Christmas Star Topper */}
-      <mesh position={[0, 3.22, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <octahedronGeometry args={[0.24, 0]} />
+      {/* Glowing Golden Star Topper */}
+      <mesh position={[0, 5.05, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <octahedronGeometry args={[0.36, 0]} />
         <meshStandardMaterial
           color="#FFE680"
           emissive="#FFBE3B"
@@ -97,51 +91,94 @@ function ChristmasTree({ position, scale, lampStrength }: ChristmasTreeProps) {
   );
 }
 
-interface MiniSnowPineProps {
-  position: [number, number, number];
-  scale: number;
-}
+const FOREST_PINES: Array<[number, number, number, number]> = [
+  [-11.2, 1.85, -1.5, 1.15],
+  [-11.6, 1.85, -4.4, 0.95],
+  [-10.4, 1.85, -7.2, 1.25],
+  [-8.6, 1.85, -9.2, 1.05],
+  [-3.2, 1.85, -11.4, 1.3],
+  [-0.4, 1.85, -11.8, 1.1],
+  [2.5, 1.85, -11.5, 1.2],
+  [5.4, 1.85, -10.6, 1.0],
+  [7.8, 1.85, -9.4, 1.18],
+  [10.8, 1.85, -6.5, 1.1],
+  [11.4, 1.85, -2.8, 1.25],
+  [11.5, 1.85, 0.4, 0.95],
+  [11.2, 1.85, 3.8, 1.05],
+  [-11.2, 1.85, 3.6, 1.0],
+  [-3.4, 1.85, 11.4, 0.88],
+  [3.4, 1.85, 11.4, 0.9],
+  [-7.2, 1.85, -1.6, 0.92],
+  [7.2, 1.85, -1.8, 0.96],
+  [4.8, 1.85, -9.2, 0.9],
+  [-2.0, 1.85, -10.2, 0.95],
+];
 
-function MiniSnowPine({ position, scale }: MiniSnowPineProps) {
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 0.28, 0]} castShadow>
-        <cylinderGeometry args={[0.09, 0.14, 0.56, 5]} />
-        <meshStandardMaterial color="#674630" roughness={0.9} flatShading />
-      </mesh>
-      <mesh position={[0, 0.88, 0]} castShadow receiveShadow>
-        <coneGeometry args={[0.68, 1.0, 6]} />
-        <meshStandardMaterial color="#387659" roughness={0.86} flatShading />
-      </mesh>
-      <mesh position={[0, 0.96, 0]}>
-        <coneGeometry args={[0.61, 0.82, 6]} />
-        <meshStandardMaterial color="#F4F8FC" roughness={0.8} flatShading />
-      </mesh>
-      <mesh position={[0, 1.48, 0]} castShadow receiveShadow>
-        <coneGeometry args={[0.48, 0.82, 6]} />
-        <meshStandardMaterial color="#448666" roughness={0.86} flatShading />
-      </mesh>
-      <mesh position={[0, 1.56, 0]}>
-        <coneGeometry args={[0.42, 0.66, 6]} />
-        <meshStandardMaterial color="#F7FAFD" roughness={0.78} flatShading />
-      </mesh>
-    </group>
-  );
-}
+const STREET_LAMPS: Array<[number, number, number]> = [
+  [-3.1, 1.85, 6.2],
+  [3.1, 1.85, 6.2],
+  [-4.2, 1.85, 10.6],
+  [4.2, 1.85, 10.6],
+  [-6.8, 1.85, 4.4],
+  [6.8, 1.85, 4.4],
+  [-7.6, 1.85, -0.4],
+  [7.6, 1.85, -0.4],
+  [-9.6, 1.85, 9.6],
+  [9.6, 1.85, 9.6],
+  [-9.6, 1.85, -9.6],
+  [9.6, 1.85, -9.6],
+];
 
 export function LobbyChristmasTrees({ lampStrength }: LobbyChristmasTreesProps) {
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.18, 0.28, 1.2, 5), []);
+  const boughGeo = useMemo(() => new THREE.ConeGeometry(1.35, 2.8, 6), []);
+  const snowCapGeo = useMemo(() => new THREE.ConeGeometry(1.18, 2.2, 6), []);
+  const lampPostGeo = useMemo(() => new THREE.CylinderGeometry(0.08, 0.11, 2.4, 5), []);
+  const lampOrbGeo = useMemo(() => new THREE.OctahedronGeometry(0.24, 0), []);
+
+  const trunkItems = useMemo<InstanceTransform[]>(
+    () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 0.6 * s, z], scale: s })),
+    [],
+  );
+  const boughItems = useMemo<InstanceTransform[]>(
+    () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 2.25 * s, z], scale: s })),
+    [],
+  );
+  const snowItems = useMemo<InstanceTransform[]>(
+    () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 2.65 * s, z], scale: s })),
+    [],
+  );
+  const postItems = useMemo<InstanceTransform[]>(
+    () => STREET_LAMPS.map(([x, y, z]) => ({ position: [x, y + 1.2, z] })),
+    [],
+  );
+  const orbItems = useMemo<InstanceTransform[]>(
+    () => STREET_LAMPS.map(([x, y, z]) => ({ position: [x, y + 2.55, z] })),
+    [],
+  );
+
   return (
     <group>
-      {/* 3 Grand Decorated Christmas Trees with Lights & Star Toppers */}
-      <ChristmasTree position={[-3.2, 0.86, -2.5]} scale={1.18} lampStrength={lampStrength} />
-      <ChristmasTree position={[1.95, 0.86, 3.5]} scale={0.98} lampStrength={lampStrength} />
-      <ChristmasTree position={[-1.95, 0.86, 3.6]} scale={0.92} lampStrength={lampStrength} />
+      {/* 1 Giant Multi-Tiered Plaza Christmas Tree + 2 Flanking Castle Christmas Trees */}
+      <DecoratedChristmasTree position={[0, 1.85, 11.8]} scale={1.45} lampStrength={lampStrength} />
+      <DecoratedChristmasTree position={[-5.8, 1.85, 5.2]} scale={1.15} lampStrength={lampStrength} />
+      <DecoratedChristmasTree position={[5.8, 1.85, 5.2]} scale={1.15} lampStrength={lampStrength} />
 
-      {/* Supporting static snow-dusted pines framing the back ridge */}
-      <MiniSnowPine position={[-4.4, 0.86, -0.4]} scale={0.95} />
-      <MiniSnowPine position={[4.35, 0.86, -0.35]} scale={0.9} />
-      <MiniSnowPine position={[0.4, 0.86, -4.45]} scale={1.08} />
-      <MiniSnowPine position={[-1.55, 0.86, -4.25]} scale={0.82} />
+      {/* Instanced Dense Snowy Pine Forest (3 draw calls total) */}
+      <InstancedPropGroup geometry={trunkGeo} items={trunkItems} color="#63422D" />
+      <InstancedPropGroup geometry={boughGeo} items={boughItems} color="#347255" />
+      <InstancedPropGroup geometry={snowCapGeo} items={snowItems} color="#F4F8FC" />
+
+      {/* Instanced Classical Plaza Streetlamps (2 draw calls total, emissive glow) */}
+      <InstancedPropGroup geometry={lampPostGeo} items={postItems} color="#4A3A2E" />
+      <InstancedPropGroup
+        geometry={lampOrbGeo}
+        items={orbItems}
+        color="#FFF2CC"
+        emissive="#FFB24C"
+        emissiveIntensity={0.4 + lampStrength * 2.3}
+        castShadow={false}
+      />
     </group>
   );
 }

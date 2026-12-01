@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Globe2,
+  Music,
   Palette,
   Users,
   Volume2,
@@ -16,24 +17,29 @@ import {
   getTimePeriodMeta,
   getWorldById,
 } from '@/worlds/registry';
+import { MUSIC_TRACKS, resolveMusicThemeId } from '@/services/audio/themeMusicEngine';
 import { multiplayerService } from '@/services/multiplayer/mockProvider';
 
 export function TopHud() {
   const activeWorldId = useWorldStore((s) => s.activeWorldId);
+  const activeCameraPreset = useWorldStore((s) => s.activeCameraPreset);
+  const islandThemes = useWorldStore((s) => s.islandThemes);
   const timeHours = useWorldStore((s) => s.timeHours);
   const isRaining = useWorldStore((s) => s.isRaining);
   const isAudioEnabled = useWorldStore((s) => s.isAudioEnabled);
+  const isMusicEnabled = useWorldStore((s) => s.isMusicEnabled);
   const isAutoOrbit = useWorldStore((s) => s.isAutoOrbit);
   const isUiHidden = useWorldStore((s) => s.isUiHidden);
   const isThemePanelOpen = useWorldStore((s) => s.isThemePanelOpen);
+  const isAudioPanelOpen = useWorldStore((s) => s.isAudioPanelOpen);
 
   const toggleRain = useWorldStore((s) => s.toggleRain);
-  const toggleAudio = useWorldStore((s) => s.toggleAudio);
   const toggleAutoOrbit = useWorldStore((s) => s.toggleAutoOrbit);
   const toggleUiHidden = useWorldStore((s) => s.toggleUiHidden);
   const setWorldModalOpen = useWorldStore((s) => s.setWorldModalOpen);
   const setInviteModalOpen = useWorldStore((s) => s.setInviteModalOpen);
   const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
+  const setAudioPanelOpen = useWorldStore((s) => s.setAudioPanelOpen);
 
   const isArchipelago = activeWorldId === 'archipelago';
   const world = getWorldById(activeWorldId);
@@ -41,6 +47,8 @@ export function TopHud() {
   const periodMeta = getTimePeriodMeta(timeHours);
   const clockText = formatVirtualClock(timeHours);
   const room = multiplayerService.getRoomState();
+  const trackMeta = MUSIC_TRACKS[resolveMusicThemeId(activeWorldId, activeCameraPreset, islandThemes)];
+  const anyAudioOn = isMusicEnabled || isAudioEnabled;
 
   if (isUiHidden) {
     return (
@@ -59,17 +67,17 @@ export function TopHud() {
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-3 p-3.5 sm:flex-row sm:items-start sm:justify-between sm:p-5">
-      {/* Top-Left: Virtual Clock + World Name + Mood Sentence */}
+      {/* Top-Left: Virtual Clock + World Name + Mood Sentence + Now Playing Badge */}
       <div className="paper-card pointer-events-auto max-w-xs rounded-2xl px-4 py-3 sm:max-w-sm">
         <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wide text-[#766655]">
           <span className="inline-block h-2 w-2 rounded-full bg-[#D98B5F]" />
           <span className="tabular-nums text-[#3E3125]">{clockText}</span>
           <span>·</span>
           <span>{periodMeta.badgeText}</span>
-          {!isArchipelago && isRaining && (
+          {isRaining && (
             <>
               <span>·</span>
-              <span className="text-[#568198]">Mưa nhẹ</span>
+              <span className="text-[#568198]">Trời mưa</span>
             </>
           )}
         </div>
@@ -80,9 +88,17 @@ export function TopHud() {
         <p className="mt-0.5 text-xs leading-relaxed text-[#6E5F50]">
           {world.moodByPeriod[periodId]}
         </p>
+
+        {isMusicEnabled && (
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#EFE7D6] px-2.5 py-0.5 text-[10px] font-semibold text-[#5B4938]">
+            <Music className="h-3 w-3 text-[#6E9375]" />
+            <span>{trackMeta.title}</span>
+            <span className="text-[#8A7967]">· {trackMeta.instrumentLabel}</span>
+          </div>
+        )}
       </div>
 
-      {/* Top-Right: Compact Pill Actions (No falling snow button) */}
+      {/* Top-Right: Compact Pill Actions (Rain restored, NO snow button) */}
       <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:justify-end sm:gap-2">
         {isArchipelago && (
           <PillButton
@@ -102,21 +118,19 @@ export function TopHud() {
           label={`Mời bạn (${room.players.length}/${room.maxPlayers})`}
           onClick={() => setInviteModalOpen(true)}
         />
-        {!isArchipelago && (
-          <PillButton
-            icon={<CloudRain className="h-3.5 w-3.5" />}
-            label="Trời mưa"
-            active={isRaining}
-            onClick={toggleRain}
-          />
-        )}
+        <PillButton
+          icon={<CloudRain className="h-3.5 w-3.5" />}
+          label="Trời mưa"
+          active={isRaining}
+          onClick={toggleRain}
+        />
         <PillButton
           icon={
-            isAudioEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />
+            anyAudioOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />
           }
-          label="Âm thanh"
-          active={isAudioEnabled}
-          onClick={toggleAudio}
+          label={isMusicEnabled ? `Nhạc · ${trackMeta.title}` : 'Nhạc & Âm thanh'}
+          active={isAudioPanelOpen || anyAudioOn}
+          onClick={() => setAudioPanelOpen(!isAudioPanelOpen)}
         />
         <PillButton
           icon={<Compass className="h-3.5 w-3.5" />}
