@@ -33,10 +33,15 @@ function createReinforcedHullGeometry(): THREE.BufferGeometry {
  * full deck railings, 2 heavy rear metal turbine pods, arched wooden cabin with warm windows,
  * small glowing cyan energy core pillar, and 2 forward stabilizer fins.
  */
-export function AirshipTier2({ lampStrength, propellerSpeed }: AirshipModelProps) {
+export function AirshipTier2({
+  lampStrength,
+  propellerSpeed,
+  thrustIntensity = 0.2,
+}: AirshipModelProps) {
   const leftPropRef = useRef<THREE.Group>(null);
   const rightPropRef = useRef<THREE.Group>(null);
   const coreRef = useRef<THREE.MeshStandardMaterial>(null);
+  const coreHaloRef = useRef<THREE.Mesh>(null);
 
   const hullGeo = useMemo(() => createReinforcedHullGeometry(), []);
 
@@ -52,7 +57,10 @@ export function AirshipTier2({ lampStrength, propellerSpeed }: AirshipModelProps
     if (rightPropRef.current) rightPropRef.current.rotation.z -= dt * propellerSpeed * 1.1;
     if (coreRef.current) {
       const pulse = 0.85 + Math.sin(state.clock.elapsedTime * 2.8) * 0.25;
-      coreRef.current.emissiveIntensity = (1.1 + lampStrength * 1.5) * pulse;
+      coreRef.current.emissiveIntensity = (1.1 + lampStrength * 1.5 + thrustIntensity * 0.7) * pulse;
+    }
+    if (coreHaloRef.current) {
+      coreHaloRef.current.rotation.z = state.clock.elapsedTime * (1.2 + thrustIntensity * 1.4);
     }
   });
 
@@ -147,6 +155,17 @@ export function AirshipTier2({ lampStrength, propellerSpeed }: AirshipModelProps
           <cylinderGeometry args={[0.34, 0.44, 0.36, 8]} />
           <meshStandardMaterial color="#C49950" roughness={0.44} metalness={0.55} flatShading />
         </mesh>
+        {/* Rotating Cyan Energy Halo Ring */}
+        <mesh ref={coreHaloRef} position={[0, 0.88, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.64, 0.045, 5, 16]} />
+          <meshStandardMaterial
+            color="#B8FBFF"
+            emissive="#3CE6FF"
+            emissiveIntensity={1.1 + thrustIntensity * 1.4}
+            transparent
+            opacity={0.78}
+          />
+        </mesh>
       </group>
 
       {/* Arched-Roof Wooden Aft Cabin with Warm Glowing Windows */}
@@ -234,6 +253,22 @@ export function AirshipTier2({ lampStrength, propellerSpeed }: AirshipModelProps
               </mesh>
             ))}
           </group>
+          {/* Reactive Cyan-Amber Thruster Plume */}
+          <mesh
+            position={[0, 0, -1.25 - thrustIntensity * 0.45]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[1, 0.45 + thrustIntensity * 1.25, 1]}
+          >
+            <coneGeometry args={[0.38, 1.25, 8]} />
+            <meshStandardMaterial
+              color="#B8FBFF"
+              emissive="#3CE6FF"
+              emissiveIntensity={0.85 + thrustIntensity * 2.5}
+              transparent
+              opacity={Math.min(0.9, 0.22 + thrustIntensity * 0.6)}
+              depthWrite={false}
+            />
+          </mesh>
         </group>
       ))}
     </group>

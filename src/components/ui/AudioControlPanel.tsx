@@ -8,7 +8,7 @@ export function AudioControlPanel() {
   const activeWorldId = useWorldStore((s) => s.activeWorldId);
   const activeCameraPreset = useWorldStore((s) => s.activeCameraPreset);
   const islandThemes = useWorldStore((s) => s.islandThemes);
-  const airshipFlight = useAirshipStore((s) => s.flight);
+  const airshipFlight = useAirshipStore((s) => s.ships[s.selectedShipId].flight);
   const isMusicEnabled = useWorldStore((s) => s.isMusicEnabled);
   const isAudioEnabled = useWorldStore((s) => s.isAudioEnabled);
   const audioVolume = useWorldStore((s) => s.audioVolume);

@@ -7,6 +7,8 @@ import {
   Music,
   Palette,
   Ship,
+  ShoppingBag,
+  Sparkles,
   Users,
   Volume2,
   VolumeX,
@@ -34,6 +36,8 @@ export function TopHud() {
   const isUiHidden = useWorldStore((s) => s.isUiHidden);
   const isThemePanelOpen = useWorldStore((s) => s.isThemePanelOpen);
   const isAudioPanelOpen = useWorldStore((s) => s.isAudioPanelOpen);
+  const isShopModalOpen = useWorldStore((s) => s.isShopModalOpen);
+  const isGachaModalOpen = useWorldStore((s) => s.isGachaModalOpen);
 
   const toggleRain = useWorldStore((s) => s.toggleRain);
   const toggleAutoOrbit = useWorldStore((s) => s.toggleAutoOrbit);
@@ -42,9 +46,11 @@ export function TopHud() {
   const setInviteModalOpen = useWorldStore((s) => s.setInviteModalOpen);
   const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
   const setAudioPanelOpen = useWorldStore((s) => s.setAudioPanelOpen);
+  const setShopModalOpen = useWorldStore((s) => s.setShopModalOpen);
+  const setGachaModalOpen = useWorldStore((s) => s.setGachaModalOpen);
   const isAirshipPanelOpen = useAirshipStore((s) => s.isPanelExpanded);
   const toggleAirshipPanel = useAirshipStore((s) => s.togglePanelExpanded);
-  const airshipFlight = useAirshipStore((s) => s.flight);
+  const airshipFlight = useAirshipStore((s) => s.ships[s.selectedShipId].flight);
 
   const isArchipelago = activeWorldId === 'archipelago';
   const world = getWorldById(activeWorldId);
@@ -108,6 +114,22 @@ export function TopHud() {
 
       {/* Top-Right: Compact Pill Actions (Rain restored, NO snow button) */}
       <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:justify-end sm:gap-2">
+        {isArchipelago && (
+          <PillButton
+            icon={<ShoppingBag className="h-3.5 w-3.5" />}
+            label="Cửa hàng"
+            active={isShopModalOpen}
+            onClick={() => setShopModalOpen(!isShopModalOpen)}
+          />
+        )}
+        {isArchipelago && (
+          <PillButton
+            icon={<Sparkles className="h-3.5 w-3.5" />}
+            label="Gacha"
+            active={isGachaModalOpen}
+            onClick={() => setGachaModalOpen(!isGachaModalOpen)}
+          />
+        )}
         {isArchipelago && (
           <PillButton
             icon={<Ship className="h-3.5 w-3.5" />}

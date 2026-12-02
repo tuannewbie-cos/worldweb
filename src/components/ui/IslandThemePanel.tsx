@@ -7,6 +7,7 @@ export function IslandThemePanel() {
   const isOpen = useWorldStore((s) => s.isThemePanelOpen);
   const focusedIslandSlot = useWorldStore((s) => s.focusedIslandSlot);
   const islandThemes = useWorldStore((s) => s.islandThemes);
+  const islandProgress = useWorldStore((s) => s.islandProgress);
 
   const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
   const setIslandTheme = useWorldStore((s) => s.setIslandTheme);
@@ -60,8 +61,13 @@ export function IslandThemePanel() {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-[#3E3125]">{slot.label}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#3E3125]">
+                      {islandProgress[slot.id].ownerLabel}
+                    </span>
+                    <span className="rounded-full bg-[#4A3A2B] px-2 py-0.5 text-[10px] font-semibold text-[#F7F3E9]">
+                      Tầng {islandProgress[slot.id].floorLevel}
+                    </span>
                     <span className="rounded-full bg-[#EFE7D6] px-2 py-0.5 text-[10px] font-medium text-[#766655]">
                       {slot.compassLabel}
                     </span>

@@ -41,7 +41,16 @@ Tài liệu mô tả định hướng phát triển dài hạn của **WorldWeb*
   - **Mốc 3 · Chiến Hạm Sừng Cừu (Ngày 30):** Thân tàu bầu mũi tròn viền giáp đồng vàng, **đầu lâu cừu sừng xoắn** ở mũi, cặp cánh cân bằng trục cầu đồng + bản cánh thép xanh, **4 động cơ tua-bin hạng nặng**, **tháp lõi năng lượng lưới phát sáng xanh ngọc chóp đồng**, và **khoang chỉ huy vòm bán nguyệt** 2 tầng cửa sổ đèn ấm.
 - [x] Hoạt động **bay di chuyển mượt giữa 5 Bến Đỗ Tàu Bay** theo đường cong `CatmullRomCurve3` lướt qua mây mù (nghiêng cánh ôm cua, cánh quạt tăng tốc, tránh va chạm đảo/lâu đài) + bấm trực tiếp Bến Tàu Bay để gọi tàu.
 - [x] Thanh chọn nhanh 3 mốc tàu thử nghiệm (`AirshipControlBar.tsx`), điều phối bay nhanh 5 đảo và góc máy **Theo dõi Tàu (`Tàu Bay`)** bám mượt theo tàu bay vẫn cho xoay 360° & zoom cận cảnh.
-- [ ] Giai đoạn mở rộng tiếp theo: Bật chế độ mở khóa tự động theo số ngày đăng nhập (`unlockMode: 'daily'`), hệ thống trồng & nuôi Pet (`src/features/pets/`: `seed` → `sprout` → `baby` → `grown`) và mở khóa **Thung Lũng Hoa**.
+
+---
+
+## Phase 3.5 — 4 Đảo Người Chơi Tầng 1, Sảnh Lobby *Pick Me Up* x2, 4 Tàu Bay Độc Lập, Cửa Hàng & Gacha 1★–6★ *(Đã hoàn thành)*
+- [x] **Mở rộng quy mô đại dương mây & Sảnh Lobby x2:** Phóng to Sảnh Lobby lên bán kính `54.0` (x2), đẩy 4 Đảo Người Chơi ra `(±106, ±106)`, cập nhật `camera.far = 3800`, vùng fog, shadow frustum và dựng **biển mây 3 tầng tối ưu `InstancedMesh`** (biển mây tầng thấp, cụm mây hành lang bay, mây chân trời — tuyệt đối không tuyết rơi).
+- [x] **4 Đảo Người Chơi Tầng 1 & Bến Tàu đặc trưng lớn hơn:** Lưu metadata `ownerLabel` + `floorLevel: 1` sẵn sàng xây tầng 2+, bổ sung **Tường Thành Tầng 1 (`src/worlds/archipelago/walls/IslandFloorWall.tsx`)** tự động ăn khớp 4 theme (`Nhật Bản`, `La Mã`, `Nhà Hobbit`, `Đảo Bình Yên`) và **Bến Tàu Bay lớn đặc trưng từng theme (`src/worlds/archipelago/docks/IslandThemedDock.tsx`)**.
+- [x] **Sảnh Lobby *Pick Me Up* x2 (`src/worlds/archipelago/lobby/PickMeUpLobbyBuildings.tsx` & `docks/LobbyCommandDock.tsx`):** Quy hoạch Đại Sảnh Chủ Nhân (Master Spire) trung tâm, **4 Bến Lệnh lớn có tinh thể hiệu lệnh 4 màu** (Đỏ Ruby, Xanh Ngọc, Tím Thạch Anh, Vàng Kim), **Cửa Hàng Giao Dịch 3D** và **Sảnh Triệu Hồi Gacha 3D** có vòng cổ ngữ phát sáng & chùm tia năng lượng click mở trực tiếp.
+- [x] **Hạm đội 4 Tàu Bay độc lập, VFX nâng cấp & Thanh chỉnh tốc độ (`src/features/airship/`):** Mỗi đảo spawn sẵn 1 tàu bay riêng ngay tại bến nhà, tự do chọn tàu/đổi Mốc 1–3 riêng lẻ và bay tới bất kỳ bến nào trong 8 bến (có chống chồng lấn thông minh `parkingSlot`), nâng cấp luồng sáng động cơ + vệt mây/hạt năng lượng (`AirshipVfx.tsx`) + **Thanh chỉnh tốc độ bay `0.25x` → `5.0x`**.
+- [x] **Cửa Hàng Demo (`src/features/shop/`) & Sảnh Triệu Hồi Gacha 1★–6★ (`src/features/gacha/`):** Ví Vàng/Tinh Thể + nút `Dev: +10.000 Vàng / +5.000 Tinh Thể`, Túi đồ mini, 22 nhân vật demo đủ 1★–6★ kèm chân dung SVG và Kho Anh Hùng lưu `localStorage`, hiệu ứng quay phân cấp 1★–6★ (kèm màn hình rung & vết nứt không gian cầu vồng 6★ SSR+ + nút Skip) và **Bảng Chỉnh Tỉ Lệ Admin** 6 thanh trượt tự chuẩn hóa 100% + 3 preset (`Chuẩn Khắc Nghiệt`, `Cân bằng`, `Test 6★`).
+- [ ] Giai đoạn mở rộng tiếp theo: Xây chồng **Tầng 2 / Tầng 3** trên Đảo Người Chơi, bật chế độ mở khóa tàu theo ngày (`unlockMode: 'daily'`), hệ thống trồng & nuôi Pet (`src/features/pets/`) và mở khóa **Thung Lũng Hoa**.
 
 ---
 

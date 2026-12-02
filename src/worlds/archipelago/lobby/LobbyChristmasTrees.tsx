@@ -58,8 +58,6 @@ function DecoratedChristmasTree({
           </mesh>
         </group>
       ))}
-
-      {/* Festive Emissive Ornament Bulbs */}
       {ORNAMENT_OFFSETS.map(([ox, oy, oz], idx) => {
         const col = ORNAMENT_COLORS[idx % ORNAMENT_COLORS.length];
         return (
@@ -75,8 +73,6 @@ function DecoratedChristmasTree({
           </mesh>
         );
       })}
-
-      {/* Glowing Golden Star Topper */}
       <mesh position={[0, 5.05, 0]} rotation={[0, Math.PI / 4, 0]}>
         <octahedronGeometry args={[0.36, 0]} />
         <meshStandardMaterial
@@ -91,92 +87,94 @@ function DecoratedChristmasTree({
   );
 }
 
+// Positioned cleanly around the perimeter of the 2x Plaza (r = 22..26.5) avoiding the 4 diagonal bridges & buildings
 const FOREST_PINES: Array<[number, number, number, number]> = [
-  [-11.2, 1.85, -1.5, 1.15],
-  [-11.6, 1.85, -4.4, 0.95],
-  [-10.4, 1.85, -7.2, 1.25],
-  [-8.6, 1.85, -9.2, 1.05],
-  [-3.2, 1.85, -11.4, 1.3],
-  [-0.4, 1.85, -11.8, 1.1],
-  [2.5, 1.85, -11.5, 1.2],
-  [5.4, 1.85, -10.6, 1.0],
-  [7.8, 1.85, -9.4, 1.18],
-  [10.8, 1.85, -6.5, 1.1],
-  [11.4, 1.85, -2.8, 1.25],
-  [11.5, 1.85, 0.4, 0.95],
-  [11.2, 1.85, 3.8, 1.05],
-  [-11.2, 1.85, 3.6, 1.0],
-  [-3.4, 1.85, 11.4, 0.88],
-  [3.4, 1.85, 11.4, 0.9],
-  [-7.2, 1.85, -1.6, 0.92],
-  [7.2, 1.85, -1.8, 0.96],
-  [4.8, 1.85, -9.2, 0.9],
-  [-2.0, 1.85, -10.2, 0.95],
+  [-24.2, 2.2, -3.5, 1.45],
+  [-25.0, 2.2, 1.8, 1.3],
+  [-24.0, 2.2, -9.8, 1.5],
+  [24.2, 2.2, -3.5, 1.4],
+  [25.0, 2.2, 1.8, 1.35],
+  [24.0, 2.2, -9.8, 1.45],
+  [-8.2, 2.2, -24.5, 1.55],
+  [-3.8, 2.2, -25.4, 1.35],
+  [4.2, 2.2, -25.4, 1.4],
+  [8.4, 2.2, -24.5, 1.5],
+  [-8.8, 2.2, 23.8, 1.35],
+  [8.8, 2.2, 23.8, 1.38],
+  [-12.5, 2.2, 21.8, 1.2],
+  [12.5, 2.2, 21.8, 1.22],
+  [-22.5, 2.2, 14.5, 1.25],
+  [22.5, 2.2, 14.5, 1.25],
+  [-15.2, 2.2, -2.2, 1.15],
+  [15.2, 2.2, -2.2, 1.18],
+  [-21.2, 2.2, -14.8, 1.35],
+  [21.2, 2.2, -14.8, 1.32],
 ];
 
 const STREET_LAMPS: Array<[number, number, number]> = [
-  [-3.1, 1.85, 6.2],
-  [3.1, 1.85, 6.2],
-  [-4.2, 1.85, 10.6],
-  [4.2, 1.85, 10.6],
-  [-6.8, 1.85, 4.4],
-  [6.8, 1.85, 4.4],
-  [-7.6, 1.85, -0.4],
-  [7.6, 1.85, -0.4],
-  [-9.6, 1.85, 9.6],
-  [9.6, 1.85, 9.6],
-  [-9.6, 1.85, -9.6],
-  [9.6, 1.85, -9.6],
+  [-5.2, 2.2, 10.2],
+  [5.2, 2.2, 10.2],
+  [-7.5, 2.2, 18.8],
+  [7.5, 2.2, 18.8],
+  [-11.4, 2.2, 6.2],
+  [11.4, 2.2, 6.2],
+  [-14.2, 2.2, -1.8],
+  [14.2, 2.2, -1.8],
+  [-18.2, 2.2, 18.2],
+  [18.2, 2.2, 18.2],
+  [-18.2, 2.2, -18.2],
+  [18.2, 2.2, -18.2],
+  [0, 2.2, 25.0],
+  [0, 2.2, -25.0],
 ];
 
 export function LobbyChristmasTrees({ lampStrength }: LobbyChristmasTreesProps) {
-  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.18, 0.28, 1.2, 5), []);
-  const boughGeo = useMemo(() => new THREE.ConeGeometry(1.35, 2.8, 6), []);
-  const snowCapGeo = useMemo(() => new THREE.ConeGeometry(1.18, 2.2, 6), []);
-  const lampPostGeo = useMemo(() => new THREE.CylinderGeometry(0.08, 0.11, 2.4, 5), []);
-  const lampOrbGeo = useMemo(() => new THREE.OctahedronGeometry(0.24, 0), []);
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.22, 0.34, 1.4, 5), []);
+  const boughGeo = useMemo(() => new THREE.ConeGeometry(1.6, 3.3, 6), []);
+  const snowCapGeo = useMemo(() => new THREE.ConeGeometry(1.4, 2.6, 6), []);
+  const lampPostGeo = useMemo(() => new THREE.CylinderGeometry(0.1, 0.14, 3.0, 5), []);
+  const lampOrbGeo = useMemo(() => new THREE.OctahedronGeometry(0.32, 0), []);
 
   const trunkItems = useMemo<InstanceTransform[]>(
-    () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 0.6 * s, z], scale: s })),
+    () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 0.7 * s, z], scale: s })),
     [],
   );
   const boughItems = useMemo<InstanceTransform[]>(
-    () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 2.25 * s, z], scale: s })),
-    [],
-  );
-  const snowItems = useMemo<InstanceTransform[]>(
     () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 2.65 * s, z], scale: s })),
     [],
   );
+  const snowItems = useMemo<InstanceTransform[]>(
+    () => FOREST_PINES.map(([x, y, z, s]) => ({ position: [x, y + 3.12 * s, z], scale: s })),
+    [],
+  );
   const postItems = useMemo<InstanceTransform[]>(
-    () => STREET_LAMPS.map(([x, y, z]) => ({ position: [x, y + 1.2, z] })),
+    () => STREET_LAMPS.map(([x, y, z]) => ({ position: [x, y + 1.5, z] })),
     [],
   );
   const orbItems = useMemo<InstanceTransform[]>(
-    () => STREET_LAMPS.map(([x, y, z]) => ({ position: [x, y + 2.55, z] })),
+    () => STREET_LAMPS.map(([x, y, z]) => ({ position: [x, y + 3.18, z] })),
     [],
   );
 
   return (
     <group>
-      {/* 1 Giant Multi-Tiered Plaza Christmas Tree + 2 Flanking Castle Christmas Trees */}
-      <DecoratedChristmasTree position={[0, 1.85, 11.8]} scale={1.45} lampStrength={lampStrength} />
-      <DecoratedChristmasTree position={[-5.8, 1.85, 5.2]} scale={1.15} lampStrength={lampStrength} />
-      <DecoratedChristmasTree position={[5.8, 1.85, 5.2]} scale={1.15} lampStrength={lampStrength} />
+      {/* 2 Grand Festive Christmas Trees flanking the Citadel Avenue */}
+      <DecoratedChristmasTree position={[-9.2, 2.2, 5.4]} scale={1.55} lampStrength={lampStrength} />
+      <DecoratedChristmasTree position={[9.2, 2.2, 5.4]} scale={1.55} lampStrength={lampStrength} />
 
       {/* Instanced Dense Snowy Pine Forest (3 draw calls total) */}
       <InstancedPropGroup geometry={trunkGeo} items={trunkItems} color="#63422D" />
       <InstancedPropGroup geometry={boughGeo} items={boughItems} color="#347255" />
       <InstancedPropGroup geometry={snowCapGeo} items={snowItems} color="#F4F8FC" />
 
-      {/* Instanced Classical Plaza Streetlamps (2 draw calls total, emissive glow) */}
+      {/* Instanced Classical Plaza Streetlamps (2 draw calls total) */}
       <InstancedPropGroup geometry={lampPostGeo} items={postItems} color="#4A3A2E" />
       <InstancedPropGroup
         geometry={lampOrbGeo}
         items={orbItems}
         color="#FFF2CC"
         emissive="#FFB24C"
-        emissiveIntensity={0.4 + lampStrength * 2.3}
+        emissiveIntensity={0.45 + lampStrength * 2.35}
         castShadow={false}
       />
     </group>

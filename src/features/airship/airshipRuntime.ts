@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ISLAND_SLOTS, LOBBY_OUTER_RADIUS, localToIslandWorld } from '@/worlds/archipelago/config';
-import type { AirshipDockId } from './types';
+import type { AirshipDockId, AirshipId } from './types';
+import { isLobbyDock } from './registry';
 
 export interface DockAnchor {
   position: THREE.Vector3;
@@ -9,44 +10,78 @@ export interface DockAnchor {
   outwardDir: THREE.Vector3;
 }
 
+export interface AirshipLiveTransform {
+  position: THREE.Vector3;
+  headingY: number;
+  isFlying: boolean;
+  initialized: boolean;
+}
+
+function makeLiveTransform(): AirshipLiveTransform {
+  return {
+    position: new THREE.Vector3(0, 8, 0),
+    headingY: 0,
+    isFlying: false,
+    initialized: false,
+  };
+}
+
 /**
- * Shared mutable runtime transform updated in useFrame by AirshipActor
+ * Shared mutable runtime registry updated in useFrame by each AirshipActor
  * and read smoothly by CameraRig (zero React re-renders per frame).
  */
-export const airshipLiveState = {
-  position: new THREE.Vector3(27.5, 6.2, 27.5),
-  headingY: Math.PI / 4,
-  isFlying: false,
-  initialized: false,
+export const airshipLiveRegistry: Record<AirshipId, AirshipLiveTransform> = {
+  'island-1': makeLiveTransform(),
+  'island-2': makeLiveTransform(),
+  'island-3': makeLiveTransform(),
+  'island-4': makeLiveTransform(),
 };
 
 /**
- * Computes the safe hovering mooring anchor right past the pier tip of any dock
- * so even the giant Tier 3 Ram-Skull Battleship clears all pylons and windsocks.
+ * Non-overlapping staging offsets [lateral, vertical, forward] for up to 4 ships sharing one dock.
+ * Ensures even four giant Tier-3 Battleships never intersect or clip into each other.
  */
-export function getDockAnchor(
-  dockId: AirshipDockId,
-  lobbyGateIndex: 1 | 2 | 3 | 4 = 4,
-): DockAnchor {
-  if (dockId === 'lobby') {
-    const slot = ISLAND_SLOTS.find((s) => s.index === lobbyGateIndex) ?? ISLAND_SLOTS[3];
+const PARKING_SLOT_OFFSETS: ReadonlyArray<[number, number, number]> = [
+  [0, 0, 0],
+  [12.5, 2.0, 4.5],
+  [-12.5, 2.0, 4.5],
+  [0, 4.2, 13.5],
+];
+
+/**
+ * Computes a collision-free mooring anchor just past the pier tip of any of the 8 docks
+ * (4 Lobby Command Docks + 4 Player Island Docks), offset cleanly by `parkingSlot`.
+ */
+export function getDockAnchor(dockId: AirshipDockId, parkingSlot = 0): DockAnchor {
+  const [lat, up, fwd] = PARKING_SLOT_OFFSETS[parkingSlot % PARKING_SLOT_OFFSETS.length];
+
+  if (isLobbyDock(dockId)) {
+    const gateNum = Number(dockId.replace('lobby-', '')) as 1 | 2 | 3 | 4;
+    const slot = ISLAND_SLOTS.find((s) => s.index === gateNum) ?? ISLAND_SLOTS[0];
     const dx = slot.position[0];
     const dz = slot.position[2];
     const dist = Math.hypot(dx, dz);
     const dirX = dx / dist;
     const dirZ = dz / dist;
-    // Pier tip sits at r ~ 32.45; mooring hover point sits at r = 39.2 (6.75 clear of tip)
-    const moorR = LOBBY_OUTER_RADIUS + 12.2;
+    const rightX = -dirZ;
+    const rightZ = dirX;
+
+    // 2x Lobby dock pier tip sits at r ~ 64.6; primary mooring sits at r = 73.2
+    const moorR = LOBBY_OUTER_RADIUS + 19.2 + fwd;
     return {
-      position: new THREE.Vector3(dirX * moorR, 6.2, dirZ * moorR),
+      position: new THREE.Vector3(
+        dirX * moorR + rightX * lat,
+        8.6 + up,
+        dirZ * moorR + rightZ * lat,
+      ),
       headingY: Math.atan2(dirX, dirZ),
       outwardDir: new THREE.Vector3(dirX, 0, dirZ),
     };
   }
 
   const slot = ISLAND_SLOTS.find((s) => s.id === dockId) ?? ISLAND_SLOTS[0];
-  // Island dock pier tip is at local z = 18.05; mooring point sits at local z = 24.6 facing Lobby
-  const worldPos = localToIslandWorld(slot, 0, 4.4, 24.6);
+  // Island dock extends from z = 14.2 to z = 23.4; mooring hover point sits at local z = 31.8 facing Lobby
+  const worldPos = localToIslandWorld(slot, lat, 5.4 + up, 31.8 + fwd);
   const outX = Math.sin(slot.rotationY);
   const outZ = Math.cos(slot.rotationY);
   return {
@@ -57,27 +92,31 @@ export function getDockAnchor(
 }
 
 /**
- * Builds a collision-free smooth 3D spline between any two Airship Docks.
- * Elevates gracefully over the mist cloud sea and arcs clear of the Central Lobby spire.
+ * Builds a sweeping, collision-free 3D flight spline between any two docks across the cloud ocean.
+ * Assigns slight altitude & lateral lane separation by `shipLaneIndex` so multiple ships
+ * cruising simultaneously look cinematic and never collide.
  */
 export function createFlightCurve(
   fromDockId: AirshipDockId,
   toDockId: AirshipDockId,
-  fromLobbyGate: 1 | 2 | 3 | 4,
-  toLobbyGate: 1 | 2 | 3 | 4,
+  fromSlot: number,
+  toSlot: number,
+  shipLaneIndex: number,
 ): THREE.CatmullRomCurve3 {
-  const start = getDockAnchor(fromDockId, fromLobbyGate);
-  const end = getDockAnchor(toDockId, toLobbyGate);
+  const start = getDockAnchor(fromDockId, fromSlot);
+  const end = getDockAnchor(toDockId, toSlot);
+
+  const laneAltBoost = shipLaneIndex * 3.4;
 
   const depart = start.position
     .clone()
-    .addScaledVector(start.outwardDir, 5.5)
-    .add(new THREE.Vector3(0, 5.5, 0));
+    .addScaledVector(start.outwardDir, 10.5)
+    .add(new THREE.Vector3(0, 7.5 + laneAltBoost * 0.4, 0));
 
   const approach = end.position
     .clone()
-    .addScaledVector(end.outwardDir, 5.5)
-    .add(new THREE.Vector3(0, 5.5, 0));
+    .addScaledVector(end.outwardDir, 10.5)
+    .add(new THREE.Vector3(0, 7.5 + laneAltBoost * 0.4, 0));
 
   const mid = start.position.clone().lerp(end.position, 0.5);
   const horizontalDist = Math.hypot(
@@ -85,11 +124,12 @@ export function createFlightCurve(
     end.position.z - start.position.z,
   );
 
-  // If flying directly between Lobby and the facing island (short corridor), sweep a scenic lateral arc
-  if (horizontalDist < 22) {
+  // Direct corridor between a Lobby gate and its facing island: graceful gentle lateral sweep
+  if (horizontalDist < 62) {
     const tangentRight = new THREE.Vector3(-start.outwardDir.z, 0, start.outwardDir.x);
-    mid.addScaledVector(tangentRight, 16);
-    mid.y = 19.5;
+    const sideSign = shipLaneIndex % 2 === 0 ? 1 : -1;
+    mid.addScaledVector(tangentRight, sideSign * (14 + shipLaneIndex * 3.5));
+    mid.y = 21 + laneAltBoost;
     return new THREE.CatmullRomCurve3(
       [start.position.clone(), depart, mid, approach, end.position.clone()],
       false,
@@ -98,20 +138,20 @@ export function createFlightCurve(
     );
   }
 
-  // Long inter-island flights: cruise majestically ABOVE the Lobby spire (max height ~16)
-  // and gently offset radially so the hull never clips any castle turret or island cliff.
+  // Long cross-archipelago flights: cruise majestically above the 2x Master Spire (top y ~ 27)
   const midRadius = Math.hypot(mid.x, mid.z);
-  if (midRadius < 34) {
+  if (midRadius < 68) {
     const dir = new THREE.Vector3(
       end.position.x - start.position.x,
       0,
       end.position.z - start.position.z,
     ).normalize();
     const perp = new THREE.Vector3(-dir.z, 0, dir.x);
-    mid.addScaledVector(perp, 24);
-    mid.y = 26.5;
+    const sideSign = shipLaneIndex % 2 === 0 ? 1 : -1;
+    mid.addScaledVector(perp, sideSign * (44 + shipLaneIndex * 5));
+    mid.y = 35 + laneAltBoost;
   } else {
-    mid.y = 22.5;
+    mid.y = 28 + laneAltBoost;
   }
 
   return new THREE.CatmullRomCurve3(
@@ -120,11 +160,4 @@ export function createFlightCurve(
     'catmullrom',
     0.5,
   );
-}
-
-export function getGateIndexForIsland(dockId: AirshipDockId): 1 | 2 | 3 | 4 {
-  if (dockId === 'island-1') return 1;
-  if (dockId === 'island-2') return 2;
-  if (dockId === 'island-3') return 3;
-  return 4;
 }

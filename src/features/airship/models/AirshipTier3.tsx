@@ -28,9 +28,14 @@ const BOW_RAIL_ANGLES = Array.from({ length: 13 }, (_, i) => (i / 12) * Math.PI)
  * 5) Central glowing cyan latticed Energy Core tower with golden brass dome cap
  * 6) Semicircular ribbed-dome command bridge with 2 rows of warm windows, steel tail fin & aft boom
  */
-export function AirshipTier3({ lampStrength, propellerSpeed }: AirshipModelProps) {
+export function AirshipTier3({
+  lampStrength,
+  propellerSpeed,
+  thrustIntensity = 0.2,
+}: AirshipModelProps) {
   const propRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const coreMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const coreRingRef = useRef<THREE.Mesh>(null);
 
   const hullGeo = useMemo(() => createTier3HullGeometry(), []);
   const deckGeo = useMemo(() => createTier3DeckGeometry(), []);
@@ -57,7 +62,11 @@ export function AirshipTier3({ lampStrength, propellerSpeed }: AirshipModelProps
     });
     if (coreMatRef.current) {
       const breath = 0.82 + Math.sin(state.clock.elapsedTime * 2.4) * 0.24;
-      coreMatRef.current.emissiveIntensity = (1.35 + lampStrength * 1.65) * breath;
+      coreMatRef.current.emissiveIntensity =
+        (1.35 + lampStrength * 1.65 + thrustIntensity * 0.85) * breath;
+    }
+    if (coreRingRef.current) {
+      coreRingRef.current.rotation.z = state.clock.elapsedTime * (1.1 + thrustIntensity * 1.5);
     }
   });
 
@@ -264,6 +273,22 @@ export function AirshipTier3({ lampStrength, propellerSpeed }: AirshipModelProps
               );
             })}
           </group>
+          {/* Reactive Luminous Cyan-Aqua Heavy Turbine Exhaust Plume */}
+          <mesh
+            position={[0, 0, -1.52 - thrustIntensity * 0.65]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[1, 0.45 + thrustIntensity * 1.4, 1]}
+          >
+            <coneGeometry args={[0.52, 1.75, 8]} />
+            <meshStandardMaterial
+              color="#B6FAFF"
+              emissive="#2CE6FF"
+              emissiveIntensity={0.95 + thrustIntensity * 2.8}
+              transparent
+              opacity={Math.min(0.92, 0.22 + thrustIntensity * 0.62)}
+              depthWrite={false}
+            />
+          </mesh>
         </group>
       ))}
 
@@ -314,6 +339,17 @@ export function AirshipTier3({ lampStrength, propellerSpeed }: AirshipModelProps
         <mesh position={[0, 3.84, 0]}>
           <octahedronGeometry args={[0.16, 0]} />
           <meshStandardMaterial color="#E6C274" roughness={0.32} metalness={0.66} />
+        </mesh>
+        {/* Rotating Glowing Cyan Energy Core Halo */}
+        <mesh ref={coreRingRef} position={[0, 1.25, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[1.18, 0.06, 6, 20]} />
+          <meshStandardMaterial
+            color="#B8FBFF"
+            emissive="#2CE6FF"
+            emissiveIntensity={1.2 + thrustIntensity * 1.6}
+            transparent
+            opacity={0.82}
+          />
         </mesh>
       </group>
 

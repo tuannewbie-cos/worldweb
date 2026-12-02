@@ -19,20 +19,19 @@ interface FairySpec {
 }
 
 /**
- * 18 graceful Fairy Spirits gliding on silky multi-harmonic curves over the
- * 2.5x Winter Lobby castle, frozen fountain, and icy lake.
- * (All reindeer removed per Phase 2.5 spec.)
+ * 22 graceful Fairy Spirits gliding over the 2x Pick Me Up Lobby citadel,
+ * Gacha Sanctum, Shop, and wide turquoise icy lake.
  */
-const FAIRY_SPECS: FairySpec[] = Array.from({ length: 18 }, (_, i) => ({
-  radiusX: 8.5 + (i % 6) * 2.8,
-  radiusZ: 9.2 + ((i + 2) % 6) * 2.6,
-  baseY: 4.5 + (i % 5) * 2.4,
-  speed: (i % 2 === 0 ? 1 : -1) * (0.22 + (i % 5) * 0.045),
-  phase: (i / 18) * Math.PI * 2,
-  wobbleR: 1.6 + (i % 3) * 0.7,
-  wobbleY: 1.1 + (i % 4) * 0.35,
+const FAIRY_SPECS: FairySpec[] = Array.from({ length: 22 }, (_, i) => ({
+  radiusX: 16.5 + (i % 6) * 4.6,
+  radiusZ: 17.5 + ((i + 2) % 6) * 4.4,
+  baseY: 6.5 + (i % 5) * 3.2,
+  speed: (i % 2 === 0 ? 1 : -1) * (0.16 + (i % 5) * 0.035),
+  phase: (i / 22) * Math.PI * 2,
+  wobbleR: 2.6 + (i % 3) * 1.1,
+  wobbleY: 1.5 + (i % 4) * 0.45,
   isIceBlue: i % 2 === 0,
-  scale: 1.15 + (i % 3) * 0.2,
+  scale: 1.4 + (i % 3) * 0.25,
 }));
 
 function FairySpirit({ spec, lampStrength }: { spec: FairySpec; lampStrength: number }) {
@@ -52,9 +51,8 @@ function FairySpirit({ spec, lampStrength }: { spec: FairySpec; lampStrength: nu
     const y =
       spec.baseY +
       Math.sin(t * 1.15 + spec.phase * 1.3) * spec.wobbleY +
-      Math.cos(t * 0.65 + spec.phase) * 0.45;
+      Math.cos(t * 0.65 + spec.phase) * 0.55;
 
-    // Smooth tangent alignment along flight path
     const dx = -Math.sin(angle) * rx * spec.speed;
     const dz = Math.cos(angle) * rz * spec.speed;
 
@@ -65,12 +63,8 @@ function FairySpirit({ spec, lampStrength }: { spec: FairySpec; lampStrength: nu
     }
 
     const flap = Math.sin(t * 12.5 + spec.phase * 3) * 0.62;
-    if (leftWingRef.current) {
-      leftWingRef.current.rotation.y = 0.42 + flap;
-    }
-    if (rightWingRef.current) {
-      rightWingRef.current.rotation.y = -0.42 - flap;
-    }
+    if (leftWingRef.current) leftWingRef.current.rotation.y = 0.42 + flap;
+    if (rightWingRef.current) rightWingRef.current.rotation.y = -0.42 - flap;
   });
 
   const coreColor = spec.isIceBlue ? '#A8F0FF' : '#FFE694';

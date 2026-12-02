@@ -1,5 +1,6 @@
 import type { CameraPresetId, IslandSlotId, SmallIslandThemeId } from '@/types/world';
 import type { AirshipFlightState } from '@/features/airship/types';
+import { isLobbyDock } from '@/features/airship/registry';
 
 export type MusicThemeId = 'overview' | 'lobby' | SmallIslandThemeId;
 
@@ -184,7 +185,7 @@ export function resolveMusicThemeId(
   if (activeCameraPreset === 'lobby') return 'lobby';
   if (activeCameraPreset === 'airship') {
     if (!airshipFlight || airshipFlight.status === 'flying') return 'overview';
-    return airshipFlight.dockId === 'lobby' ? 'lobby' : islandThemes[airshipFlight.dockId];
+    return isLobbyDock(airshipFlight.dockId) ? 'lobby' : islandThemes[airshipFlight.dockId];
   }
   if (
     activeCameraPreset === 'island-1' ||

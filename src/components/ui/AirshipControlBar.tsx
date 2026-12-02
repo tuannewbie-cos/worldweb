@@ -1,9 +1,12 @@
-import { Camera, ChevronUp, Compass, Navigation, Ship } from 'lucide-react';
+import { Camera, ChevronUp, Compass, Gauge, Navigation, Ship } from 'lucide-react';
 import { useWorldStore } from '@/store/useWorldStore';
 import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
 import {
   AIRSHIP_DOCK_LABELS,
-  AIRSHIP_DOCK_ORDER,
+  AIRSHIP_DOCK_SHORT_LABELS,
+  AIRSHIP_FLEET_ORDER,
+  AIRSHIP_ISLAND_DOCKS,
+  AIRSHIP_LOBBY_DOCKS,
   AIRSHIP_TIERS,
   getAirshipTier,
 } from '@/features/airship/registry';
@@ -15,34 +18,42 @@ export function AirshipControlBar() {
   const selectCameraPreset = useWorldStore((s) => s.selectCameraPreset);
   const showToast = useWorldStore((s) => s.showToast);
 
-  const selectedTier = useAirshipStore((s) => s.selectedTier);
-  const flight = useAirshipStore((s) => s.flight);
+  const ships = useAirshipStore((s) => s.ships);
+  const selectedShipId = useAirshipStore((s) => s.selectedShipId);
+  const flightSpeedMultiplier = useAirshipStore((s) => s.flightSpeedMultiplier);
   const isPanelExpanded = useAirshipStore((s) => s.isPanelExpanded);
-  const selectTier = useAirshipStore((s) => s.selectTier);
-  const dispatchToDock = useAirshipStore((s) => s.dispatchToDock);
+
+  const selectShip = useAirshipStore((s) => s.selectShip);
+  const selectShipTier = useAirshipStore((s) => s.selectShipTier);
+  const setFlightSpeedMultiplier = useAirshipStore((s) => s.setFlightSpeedMultiplier);
+  const dispatchSelectedShipToDock = useAirshipStore((s) => s.dispatchSelectedShipToDock);
   const togglePanelExpanded = useAirshipStore((s) => s.togglePanelExpanded);
 
   if (isUiHidden || activeWorldId !== 'archipelago' || !isPanelExpanded) return null;
 
-  const activeTier = getAirshipTier(selectedTier);
+  const activeShip = ships[selectedShipId];
+  const activeTier = getAirshipTier(activeShip.tier);
   const isFollowingShip = activeCameraPreset === 'airship';
-  const currentDockId = flight.status === 'docked' ? flight.dockId : flight.toDockId;
+  const currentDockId =
+    activeShip.flight.status === 'docked'
+      ? activeShip.flight.dockId
+      : activeShip.flight.toDockId;
 
   const statusText =
-    flight.status === 'flying'
-      ? `Đang bay → ${AIRSHIP_DOCK_LABELS[flight.toDockId]}`
-      : `Đang đậu tại ${AIRSHIP_DOCK_LABELS[flight.dockId]}`;
+    activeShip.flight.status === 'flying'
+      ? `Đang bay → ${AIRSHIP_DOCK_LABELS[activeShip.flight.toDockId]}`
+      : `Đang đậu tại ${AIRSHIP_DOCK_LABELS[activeShip.flight.dockId]}`;
 
   return (
-    <aside className="pointer-events-none fixed top-36 left-3.5 z-20 w-[calc(100vw-1.75rem)] max-w-[336px] sm:top-36 sm:left-5">
-      <div className="paper-card pointer-events-auto rounded-2xl p-3">
-        {/* Header: Ship Name + Level + Follow Ship & Collapse */}
+    <aside className="pointer-events-none fixed bottom-44 left-3.5 z-20 max-h-[calc(100dvh-20rem)] w-[calc(100vw-1.75rem)] max-w-[348px] sm:top-36 sm:bottom-auto sm:left-5 sm:max-h-[calc(100dvh-16rem)]">
+      <div className="paper-card pointer-events-auto flex max-h-[calc(100dvh-20rem)] flex-col overflow-y-auto rounded-2xl p-3 sm:max-h-[calc(100dvh-16rem)]">
+        {/* Header: Active Ship + Follow Camera & Collapse */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <Ship className="h-3.5 w-3.5 shrink-0 text-[#B87D3B]" />
-              <span className="text-xs font-bold whitespace-nowrap text-[#3E3125]">
-                {activeTier.name}
+              <span className="truncate text-xs font-bold text-[#3E3125]">
+                {activeShip.label} · {activeTier.name}
               </span>
               <span className="shrink-0 rounded-full bg-[#4A3A2B] px-1.5 py-0.5 text-[9px] font-bold text-[#F7F3E9]">
                 {activeTier.levelLabel}
@@ -58,7 +69,7 @@ export function AirshipControlBar() {
             <button
               type="button"
               onClick={() => selectCameraPreset('airship')}
-              title="Theo dõi góc máy cận cảnh Tàu Bay"
+              title="Theo dõi góc máy cận cảnh Tàu Bay đang chọn"
               className={`flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold transition ${
                 isFollowingShip
                   ? 'bg-[#6E9375] text-[#FBF8F1]'
@@ -81,68 +92,139 @@ export function AirshipControlBar() {
           </div>
         </div>
 
-        {/* 3-Tier Evolution Preview Selector */}
-        <div className="mt-2.5 flex flex-col gap-1">
-          {AIRSHIP_TIERS.map((tier) => {
-            const isSelected = selectedTier === tier.id;
+        {/* 4-Ship Fleet Selector */}
+        <div className="mt-2 grid grid-cols-4 gap-1 rounded-xl bg-[#EAE1CF]/75 p-1">
+          {AIRSHIP_FLEET_ORDER.map((shipId) => {
+            const unit = ships[shipId];
+            const isSel = shipId === selectedShipId;
+            const isFlying = unit.flight.status === 'flying';
             return (
               <button
-                key={tier.id}
+                key={shipId}
                 type="button"
                 onClick={() => {
-                  selectTier(tier.id);
-                  showToast(
-                    `${tier.shortLabel} · ${tier.name}`,
-                    `Chế độ thử nghiệm · Dự kiến mở khóa ở ${tier.dayTag}.`,
-                  );
+                  selectShip(shipId);
+                  if (activeCameraPreset === 'airship') {
+                    selectCameraPreset('airship');
+                  }
                 }}
-                className={`flex cursor-pointer items-center justify-between rounded-xl border px-2.5 py-1.5 text-left text-[11px] font-semibold transition active:scale-[0.98] ${
-                  isSelected
-                    ? 'border-[#4A3A2B] bg-[#4A3A2B] text-[#F7F3E9] shadow-xs'
-                    : 'border-[#DFD5C0] bg-[#FBF7EE]/90 text-[#4E3F31] hover:bg-[#EFE6D4]'
+                className={`flex cursor-pointer flex-col items-center rounded-lg px-1 py-1 text-[10px] font-semibold transition ${
+                  isSel
+                    ? 'bg-[#4A3A2B] text-[#F7F3E9] shadow-xs'
+                    : 'text-[#534435] hover:bg-[#F7F3E9]/80'
                 }`}
               >
-                <span>{tier.shortLabel}</span>
+                <span className="flex items-center gap-1">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${isFlying ? 'animate-pulse' : ''}`}
+                    style={{ backgroundColor: unit.accentColor }}
+                  />
+                  <span>Đảo {shipId.replace('island-', '')}</span>
+                </span>
                 <span
-                  className={`text-[10px] font-medium ${
-                    isSelected ? 'text-[#E7D7BE]' : 'text-[#847362]'
+                  className={`text-[9px] font-medium ${
+                    isSel ? 'text-[#E7D7BE]' : 'text-[#847362]'
                   }`}
                 >
-                  {tier.levelLabel}
+                  {isFlying ? 'Đang bay' : `Mốc ${unit.tier}`}
                 </span>
               </button>
             );
           })}
         </div>
 
-        <p className="mt-1.5 text-[10px] text-[#7A6A59]">
-          Chế độ thử nghiệm (Dự kiến mở khóa theo ngày)
-        </p>
+        {/* 3-Tier Evolution Selector for Selected Ship */}
+        <div className="mt-2 grid grid-cols-3 gap-1">
+          {AIRSHIP_TIERS.map((tier) => {
+            const isSelected = activeShip.tier === tier.id;
+            return (
+              <button
+                key={tier.id}
+                type="button"
+                onClick={() => {
+                  selectShipTier(selectedShipId, tier.id);
+                  showToast(
+                    `${activeShip.label} → Mốc ${tier.id} (${tier.name})`,
+                    `Chế độ thử nghiệm · Dự kiến mở khóa ở ${tier.dayTag}.`,
+                  );
+                }}
+                className={`cursor-pointer rounded-xl border px-2 py-1.5 text-center text-[10px] font-semibold transition active:scale-[0.98] ${
+                  isSelected
+                    ? 'border-[#4A3A2B] bg-[#4A3A2B] text-[#F7F3E9] shadow-xs'
+                    : 'border-[#DFD5C0] bg-[#FBF7EE]/90 text-[#4E3F31] hover:bg-[#EFE6D4]'
+                }`}
+              >
+                <div>Mốc {tier.id}</div>
+                <div
+                  className={`text-[9px] font-medium ${
+                    isSelected ? 'text-[#E7D7BE]' : 'text-[#847362]'
+                  }`}
+                >
+                  {tier.levelLabel}
+                </div>
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Quick Inter-Island Flight Dispatch Row */}
+        {/* Flight Speed Slider (0.25x to 5.0x) */}
+        <div className="mt-2.5 rounded-xl border border-[#DFD5C0]/80 bg-[#FBF7EE]/80 px-2.5 py-2">
+          <div className="flex items-center justify-between text-[10px] font-semibold text-[#5A4A3B]">
+            <span className="flex items-center gap-1">
+              <Gauge className="h-3 w-3 text-[#C87544]" />
+              <span>Tốc độ bay</span>
+            </span>
+            <span className="rounded-full bg-[#4A3A2B] px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#F7F3E9]">
+              {flightSpeedMultiplier.toFixed(2)}x
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0.25}
+            max={5.0}
+            step={0.05}
+            value={flightSpeedMultiplier}
+            aria-label="Chỉnh tốc độ bay tàu bay"
+            onChange={(e) => setFlightSpeedMultiplier(Number(e.target.value))}
+            className="paper-slider mt-1.5 w-full"
+          />
+          <div className="mt-1 flex items-center justify-between text-[9px] font-medium text-[#847362]">
+            <span>0.25x (Ngắm cảnh)</span>
+            <button
+              type="button"
+              onClick={() => setFlightSpeedMultiplier(1.0)}
+              className="cursor-pointer underline hover:text-[#3E3125]"
+            >
+              1.0x
+            </button>
+            <span>5.0x (Tăng tốc)</span>
+          </div>
+        </div>
+
+        {/* 8-Dock Destination Dispatch Grid (4 Lobby Command Docks + 4 Player Islands) */}
         <div className="mt-2 border-t border-[#DFD5C0]/80 pt-2">
           <div className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold text-[#6E5F50]">
             <Navigation className="h-3 w-3 text-[#C87544]" />
-            <span>Điều phối bay tới bến:</span>
+            <span>Điều phối {activeShip.label} tới bến:</span>
           </div>
-          <div className="grid grid-cols-5 gap-1">
-            {AIRSHIP_DOCK_ORDER.map((dockId) => {
+
+          <div className="grid grid-cols-4 gap-1">
+            {AIRSHIP_LOBBY_DOCKS.map((dockId) => {
               const isCurrent = currentDockId === dockId;
-              const shortText = dockId === 'lobby' ? 'Lobby' : AIRSHIP_DOCK_LABELS[dockId];
               return (
                 <button
                   key={dockId}
                   type="button"
                   onClick={() => {
-                    const launched = dispatchToDock(dockId);
+                    const launched = dispatchSelectedShipToDock(dockId);
                     if (launched) {
                       showToast(
-                        `Xuất phát tới ${AIRSHIP_DOCK_LABELS[dockId]}`,
-                        `${activeTier.name} đang bay qua tầng mây mù...`,
+                        `${activeShip.label} → ${AIRSHIP_DOCK_LABELS[dockId]}`,
+                        'Tàu đang cất cánh xuyên biển mây...',
                       );
                     } else {
                       selectCameraPreset('airship');
-                      showToast(`Tàu đang đậu tại ${AIRSHIP_DOCK_LABELS[dockId]}`);
+                      showToast(`${activeShip.label} đang đậu tại ${AIRSHIP_DOCK_LABELS[dockId]}`);
                     }
                   }}
                   className={`cursor-pointer rounded-lg py-1 text-[10px] font-semibold transition active:scale-95 ${
@@ -151,7 +233,38 @@ export function AirshipControlBar() {
                       : 'bg-[#ECE4D4]/90 text-[#4E3F31] hover:bg-[#E1D5BE]'
                   }`}
                 >
-                  {shortText}
+                  {AIRSHIP_DOCK_SHORT_LABELS[dockId]}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-1 grid grid-cols-4 gap-1">
+            {AIRSHIP_ISLAND_DOCKS.map((dockId) => {
+              const isCurrent = currentDockId === dockId;
+              return (
+                <button
+                  key={dockId}
+                  type="button"
+                  onClick={() => {
+                    const launched = dispatchSelectedShipToDock(dockId);
+                    if (launched) {
+                      showToast(
+                        `${activeShip.label} → ${AIRSHIP_DOCK_LABELS[dockId]}`,
+                        'Tàu đang cất cánh xuyên biển mây...',
+                      );
+                    } else {
+                      selectCameraPreset('airship');
+                      showToast(`${activeShip.label} đang đậu tại ${AIRSHIP_DOCK_LABELS[dockId]}`);
+                    }
+                  }}
+                  className={`cursor-pointer rounded-lg py-1 text-[10px] font-semibold transition active:scale-95 ${
+                    isCurrent
+                      ? 'bg-[#6E9375] text-[#FBF8F1] shadow-xs'
+                      : 'bg-[#F3EBDC] text-[#4E3F31] hover:bg-[#E6D9C2]'
+                  }`}
+                >
+                  {AIRSHIP_DOCK_SHORT_LABELS[dockId]}
                 </button>
               );
             })}

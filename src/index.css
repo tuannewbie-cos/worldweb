@@ -94,3 +94,107 @@ input[type="range"].paper-slider::-moz-range-thumb {
   border: 2px solid #5B4635;
   box-shadow: 0 2px 6px rgba(62, 49, 37, 0.25);
 }
+
+/* Gacha 1★–6★ Summon VFX Keyframes */
+@keyframes gacha-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gacha-spin-fast {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-720deg);
+  }
+}
+
+@keyframes gacha-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  15% {
+    transform: translate3d(-6px, 4px, 0);
+  }
+  30% {
+    transform: translate3d(7px, -5px, 0);
+  }
+  45% {
+    transform: translate3d(-5px, -4px, 0);
+  }
+  60% {
+    transform: translate3d(6px, 5px, 0);
+  }
+  75% {
+    transform: translate3d(-4px, 2px, 0);
+  }
+}
+
+@keyframes gacha-pillar-drop {
+  0% {
+    transform: scaleX(0.15) scaleY(0.1);
+    opacity: 0;
+  }
+  40% {
+    transform: scaleX(1.35) scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0.95) scaleY(1);
+    opacity: 0.9;
+  }
+}
+
+@keyframes gacha-prismatic {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes gacha-card-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.gacha-spin-slow {
+  animation: gacha-spin-slow 7s linear infinite;
+}
+
+.gacha-spin-fast {
+  animation: gacha-spin-fast 2.4s linear infinite;
+}
+
+.gacha-shake {
+  animation: gacha-shake 0.42s ease-in-out 3;
+}
+
+.gacha-pillar {
+  animation: gacha-pillar-drop 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gacha-prismatic-border {
+  background: linear-gradient(125deg, #ff3b5c, #ffd166, #38e8ff, #c084fc, #ff4d6d, #ffbe3b);
+  background-size: 300% 300%;
+  animation: gacha-prismatic 2.4s ease infinite;
+}
+
+.gacha-card-enter {
+  animation: gacha-card-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}

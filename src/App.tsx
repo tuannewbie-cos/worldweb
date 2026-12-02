@@ -8,6 +8,8 @@ import { IslandThemePanel } from '@/components/ui/IslandThemePanel';
 import { AudioControlPanel } from '@/components/ui/AudioControlPanel';
 import { AirshipControlBar } from '@/components/ui/AirshipControlBar';
 import { ToastBanner } from '@/components/ui/ToastBanner';
+import { ShopModal } from '@/features/shop/ShopModal';
+import { GachaModal } from '@/features/gacha/GachaModal';
 import { useWorldStore } from '@/store/useWorldStore';
 import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
 import { ambientAudio } from '@/services/audio/ambientAudio';
@@ -21,7 +23,7 @@ export function App() {
   const isMusicEnabled = useWorldStore((s) => s.isMusicEnabled);
   const audioVolume = useWorldStore((s) => s.audioVolume);
   const isRaining = useWorldStore((s) => s.isRaining);
-  const airshipFlight = useAirshipStore((s) => s.flight);
+  const activeShipFlight = useAirshipStore((s) => s.ships[s.selectedShipId].flight);
 
   useEffect(() => {
     ambientAudio.setEnabled(isAudioEnabled);
@@ -45,10 +47,10 @@ export function App() {
       activeWorldId,
       activeCameraPreset,
       islandThemes,
-      airshipFlight,
+      activeShipFlight,
     );
     themeMusicEngine.setTheme(nextTrack);
-  }, [activeWorldId, activeCameraPreset, islandThemes, airshipFlight]);
+  }, [activeWorldId, activeCameraPreset, islandThemes, activeShipFlight]);
 
   return (
     <main className="relative h-full w-full overflow-hidden select-none">
@@ -61,6 +63,8 @@ export function App() {
       <TimeDock />
       <WorldSelectorModal />
       <InviteModal />
+      <ShopModal />
+      <GachaModal />
     </main>
   );
 }

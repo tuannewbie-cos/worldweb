@@ -5,7 +5,8 @@ import type * as THREE from 'three';
 import type { SmallIslandThemeId } from '@/types/world';
 import { useWorldStore } from '@/store/useWorldStore';
 import { type IslandSlotConfig, SMALL_ISLAND_RADIUS, getThemeMeta } from './config';
-import { StationDock } from './StationDock';
+import { IslandFloorWall } from './walls/IslandFloorWall';
+import { IslandThemedDock } from './docks/IslandThemedDock';
 import { createOrganicIslandCylinder } from './themes/islandGeometry';
 import { JapaneseTheme } from './themes/JapaneseTheme';
 import { RomanTheme } from './themes/RomanTheme';
@@ -22,46 +23,47 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
   const groupRef = useRef<THREE.Group>(null);
   const [signHovered, setSignHovered] = useState(false);
   const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
+  const progress = useWorldStore((s) => s.islandProgress[slot.id]);
 
   const themeMeta = getThemeMeta(themeId);
 
-  // 2.5x floating island layered base (top grass surface cleanly at y = 1.45)
+  // Expanded floating island layered base (r = 15.4, top grass surface cleanly at y = 1.45)
   const grassGeo = useMemo(
     () =>
       createOrganicIslandCylinder(
         SMALL_ISLAND_RADIUS,
-        SMALL_ISLAND_RADIUS - 0.55,
-        1.1,
-        14,
+        SMALL_ISLAND_RADIUS - 0.65,
+        1.15,
+        16,
         1,
         slot.index * 1.9,
-        0.055,
+        0.04,
       ),
     [slot.index],
   );
   const soilGeo = useMemo(
     () =>
       createOrganicIslandCylinder(
-        SMALL_ISLAND_RADIUS - 0.65,
-        SMALL_ISLAND_RADIUS - 3.0,
-        2.2,
-        14,
+        SMALL_ISLAND_RADIUS - 0.75,
+        SMALL_ISLAND_RADIUS - 3.6,
+        2.5,
+        16,
         2,
         slot.index * 1.9,
-        0.07,
+        0.06,
       ),
     [slot.index],
   );
   const rockGeo = useMemo(
     () =>
       createOrganicIslandCylinder(
-        SMALL_ISLAND_RADIUS - 3.1,
-        0.95,
-        7.6,
-        11,
+        SMALL_ISLAND_RADIUS - 3.7,
+        1.1,
+        9.0,
+        12,
         2,
         slot.index * 2.7,
-        0.12,
+        0.11,
       ),
     [slot.index],
   );
@@ -88,21 +90,21 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
 
   return (
     <group ref={groupRef} position={slot.position} rotation={[0, slot.rotationY, 0]}>
-      {/* 2.5x Layered Floating Island Base (top at y = 1.45) */}
-      <mesh geometry={grassGeo} position={[0, 0.9, 0]} castShadow receiveShadow>
+      {/* Layered Floating Island Base (top at y = 1.45) */}
+      <mesh geometry={grassGeo} position={[0, 0.88, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={themeMeta.grassColor} roughness={0.88} flatShading />
       </mesh>
-      <mesh geometry={soilGeo} position={[0, -0.75, 0]} castShadow receiveShadow>
+      <mesh geometry={soilGeo} position={[0, -0.92, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={themeMeta.soilColor} roughness={0.92} flatShading />
       </mesh>
-      <mesh geometry={rockGeo} position={[0, -5.6, 0]} castShadow receiveShadow>
+      <mesh geometry={rockGeo} position={[0, -6.6, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={themeMeta.rockColor} roughness={0.95} flatShading />
       </mesh>
       {/* Sculpted underside rock crags */}
       {[
-        [-4.8, -4.1, 3.2, 2.6, 5.4, 0.18, 0.3],
-        [4.6, -4.4, -2.8, 2.7, 5.6, -0.2, -0.26],
-        [0.4, -5.2, -4.2, 2.4, 5.2, -0.25, 0.14],
+        [-5.6, -4.8, 3.8, 3.0, 6.2, 0.18, 0.3],
+        [5.4, -5.0, -3.4, 3.1, 6.5, -0.2, -0.26],
+        [0.4, -5.9, -5.0, 2.8, 5.8, -0.25, 0.14],
       ].map(([x, y, z, r, h, rx, rz], idx) => (
         <mesh key={idx} position={[x, y, z]} rotation={[rx, idx * 0.9, rz]} castShadow>
           <coneGeometry args={[r, h, 5]} />
@@ -110,23 +112,31 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
         </mesh>
       ))}
 
-      {/* Active 2.5x Civilization Theme */}
+      {/* Floor-1 Perimeter Fortification Wall (Theme-Adaptive, ready for Floor 2+ stacking) */}
+      <IslandFloorWall
+        themeId={themeId}
+        floorLevel={progress.floorLevel}
+        lampStrength={lampStrength}
+      />
+
+      {/* Active Civilization Theme inside Floor-1 Walls */}
       {themeId === 'japanese' && <JapaneseTheme lampStrength={lampStrength} />}
       {themeId === 'roman' && <RomanTheme lampStrength={lampStrength} />}
       {themeId === 'hobbit' && <HobbitTheme lampStrength={lampStrength} />}
       {themeId === 'meadow' && <MeadowTheme lampStrength={lampStrength} />}
 
-      {/* Upgraded Airship Dock facing straight toward the Central Lobby */}
-      <StationDock
+      {/* Enlarged Theme-Specific Airship Dock facing straight toward the Central Lobby */}
+      <IslandThemedDock
+        slotId={slot.id}
         islandIndex={slot.index}
+        themeId={themeId}
         lampStrength={lampStrength}
-        variant="island"
-        position={[0, 1.45, 12.1]}
+        position={[0, 1.45, 14.2]}
       />
 
-      {/* Clickable Island Theme Signpost beside Airship Dock entrance */}
+      {/* Clickable Island Theme Signpost beside Airship Dock Gate */}
       <group
-        position={[-4.2, 1.45, 10.6]}
+        position={[-5.4, 1.45, 12.1]}
         rotation={[0, 0.35, 0]}
         onClick={handleOpenThemePicker}
         onPointerOver={(e) => {
@@ -139,27 +149,27 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
           document.body.style.cursor = 'auto';
         }}
       >
-        <mesh position={[0, 0.85, 0]} castShadow>
-          <cylinderGeometry args={[0.1, 0.13, 1.7, 5]} />
+        <mesh position={[0, 0.95, 0]} castShadow>
+          <cylinderGeometry args={[0.12, 0.16, 1.9, 5]} />
           <meshStandardMaterial color="#6D4B32" roughness={0.88} flatShading />
         </mesh>
-        <mesh position={[0, 1.62, 0]} castShadow>
-          <boxGeometry args={[1.65, 0.78, 0.16]} />
+        <mesh position={[0, 1.82, 0]} castShadow>
+          <boxGeometry args={[1.95, 0.88, 0.18]} />
           <meshStandardMaterial
             color={signHovered ? '#FFF8EB' : '#F2E7D3'}
             roughness={0.8}
             flatShading
           />
         </mesh>
-        <mesh position={[0, 1.62, 0.095]}>
-          <boxGeometry args={[1.28, 0.32, 0.03]} />
+        <mesh position={[0, 1.82, 0.11]}>
+          <boxGeometry args={[1.52, 0.36, 0.03]} />
           <meshStandardMaterial color={themeMeta.accentColor} roughness={0.75} />
         </mesh>
 
         {signHovered && (
-          <Html position={[0, 2.7, 0]} center distanceFactor={28} style={{ pointerEvents: 'none' }}>
+          <Html position={[0, 3.0, 0]} center distanceFactor={36} style={{ pointerEvents: 'none' }}>
             <div className="whitespace-nowrap rounded-full border border-[#DFD5C0] bg-[#F7F3E9]/95 px-3 py-1 text-[11px] font-semibold text-[#3E3125] shadow-md">
-              {slot.label} · {themeMeta.name} (Nhấn để đổi theme)
+              {progress.ownerLabel} · Tầng {progress.floorLevel} · {themeMeta.name} (Nhấn đổi theme)
             </div>
           </Html>
         )}

@@ -41,12 +41,13 @@ interface CloudPuff {
 }
 
 /**
- * Sky dome, night stars, low-altitude mist cloud rings, drifting sky clouds,
- * and optional instanced rainfall across the 2.5x archipelago.
- * ZERO falling snow particles (static snow only on Winter Lobby).
+ * Sky dome (r=1650), starfield, dense 3-tier InstancedMesh cloud ocean
+ * (low cloud sea, mid-altitude drifting corridor clouds, high horizon clouds),
+ * and optional instanced rainfall. ZERO falling snow particles.
  */
 export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmosphereProps) {
-  const mistCloudRef = useRef<THREE.InstancedMesh>(null);
+  const seaCloudRef = useRef<THREE.InstancedMesh>(null);
+  const corridorCloudRef = useRef<THREE.InstancedMesh>(null);
   const skyCloudRef = useRef<THREE.InstancedMesh>(null);
   const rainRef = useRef<THREE.InstancedMesh>(null);
 
@@ -66,12 +67,12 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
   );
 
   const starGeo = useMemo(() => {
-    const count = 340;
+    const count = 480;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) {
       const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(0.1 + Math.random() * 0.9);
-      const r = 420;
+      const phi = Math.acos(0.08 + Math.random() * 0.92);
+      const r = 1350;
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.cos(phi);
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -81,67 +82,102 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
     return geo;
   }, []);
 
-  // Low-altitude mist & cloud bank hugging cleanly beneath the Lobby and 4 islands
-  const mistPuffs = useMemo<CloudPuff[]>(() => {
+  // Layer 1: Dense sweeping sea of clouds beneath the entire archipelago (176 puffs)
+  const seaPuffs = useMemo<CloudPuff[]>(() => {
     const puffs: CloudPuff[] = [];
-    // Inner mist ring beneath Lobby & airship corridors (r = 28..50)
-    for (let i = 0; i < 36; i += 1) {
-      const a = (i / 36) * Math.PI * 2 + (i % 3) * 0.08;
-      puffs.push({
-        angle: a,
-        radius: 30 + (i % 4) * 5.2,
-        y: -11.5 - (i % 3) * 2.6,
-        speed: 0.008 + (i % 5) * 0.0018,
-        sx: 6.8 + (i % 4) * 1.8,
-        sy: 1.9 + (i % 3) * 0.55,
-        sz: 5.4 + (i % 3) * 1.6,
-        phase: i * 0.7,
-      });
+    const rings: Array<{ count: number; rMin: number; rStep: number; yBase: number; scale: number }> = [
+      { count: 28, rMin: 36, rStep: 11, yBase: -22.5, scale: 1.0 },
+      { count: 44, rMin: 94, rStep: 14, yBase: -20.0, scale: 1.32 },
+      { count: 52, rMin: 175, rStep: 18, yBase: -18.5, scale: 1.65 },
+      { count: 52, rMin: 270, rStep: 24, yBase: -17.0, scale: 2.15 },
+    ];
+    rings.forEach((ring, rIdx) => {
+      for (let i = 0; i < ring.count; i += 1) {
+        const a = (i / ring.count) * Math.PI * 2 + rIdx * 0.37;
+        puffs.push({
+          angle: a,
+          radius: ring.rMin + (i % 5) * ring.rStep,
+          y: ring.yBase - (i % 4) * 3.2,
+          speed: 0.0028 + (i % 5) * 0.0007,
+          sx: (15.5 + (i % 4) * 4.5) * ring.scale,
+          sy: (3.6 + (i % 3) * 1.1) * ring.scale,
+          sz: (12.8 + (i % 3) * 3.8) * ring.scale,
+          phase: i * 0.62 + rIdx * 1.3,
+        });
+      }
+    });
+    return puffs;
+  }, []);
+
+  // Layer 2: Mid-altitude drifting volumetric cloud clusters in airship flight corridors (96 puffs)
+  const corridorPuffs = useMemo<CloudPuff[]>(() => {
+    const puffs: CloudPuff[] = [];
+    // Multi-lobe clusters floating in the vast corridor between Lobby (r=65) and 4 Islands (r=132)
+    for (let c = 0; c < 22; c += 1) {
+      const baseAngle = (c / 22) * Math.PI * 2 + (c % 2) * 0.14;
+      const baseR = 78 + (c % 4) * 14.5;
+      const baseY = -5.5 + (c % 4) * 4.2;
+      const speed = 0.0048 + (c % 4) * 0.0012;
+      // 3 overlapping lobes per billowing cloud cluster
+      for (let lobe = 0; lobe < 3; lobe += 1) {
+        const offsetA = (lobe - 1) * 0.045;
+        const offsetR = (lobe - 1) * 3.8;
+        puffs.push({
+          angle: baseAngle + offsetA,
+          radius: baseR + offsetR,
+          y: baseY + (lobe === 1 ? 1.5 : -0.3),
+          speed,
+          sx: lobe === 1 ? 10.2 : 7.4,
+          sy: lobe === 1 ? 3.5 : 2.5,
+          sz: lobe === 1 ? 8.0 : 6.2,
+          phase: c * 0.8 + lobe,
+        });
+      }
     }
-    // Outer mist ring embracing beneath the 4 satellite islands (r = 62..100)
-    for (let i = 0; i < 48; i += 1) {
-      const a = (i / 48) * Math.PI * 2 + 0.14;
+    // Outer mid-altitude drifting cloud banks encircling beyond the 4 islands (r = 188..265)
+    for (let i = 0; i < 30; i += 1) {
+      const a = (i / 30) * Math.PI * 2 + 0.2;
       puffs.push({
         angle: a,
-        radius: 64 + (i % 5) * 9.0,
-        y: -12.5 - (i % 4) * 2.8,
-        speed: 0.0055 + (i % 4) * 0.0015,
-        sx: 9.2 + (i % 4) * 2.4,
-        sy: 2.2 + (i % 3) * 0.6,
-        sz: 7.6 + (i % 3) * 2.0,
-        phase: i * 0.52,
+        radius: 192 + (i % 5) * 16,
+        y: 2 + (i % 5) * 5.2,
+        speed: 0.0036 + (i % 3) * 0.001,
+        sx: 15.5 + (i % 4) * 3.6,
+        sy: 4.2 + (i % 3) * 1.1,
+        sz: 11.8 + (i % 3) * 2.8,
+        phase: i * 0.9,
       });
     }
     return puffs;
   }, []);
 
-  // Horizon sky clouds placed outside the overview camera radius so they never occlude islands
+  // Layer 3: High horizon sculpted paper-craft clouds (48 puffs)
   const skyPuffs = useMemo<CloudPuff[]>(() => {
     const puffs: CloudPuff[] = [];
-    for (let i = 0; i < 28; i += 1) {
-      const a = (i / 28) * Math.PI * 2;
+    for (let i = 0; i < 48; i += 1) {
+      const a = (i / 48) * Math.PI * 2;
       puffs.push({
         angle: a,
-        radius: 195 + (i % 4) * 22,
-        y: 18 + (i % 5) * 8.5,
-        speed: 0.005 + (i % 3) * 0.0018,
-        sx: 11.5 + (i % 3) * 3.2,
-        sy: 3.6 + (i % 3) * 0.9,
-        sz: 8.2 + (i % 4) * 2.0,
+        radius: 340 + (i % 5) * 38,
+        y: 38 + (i % 6) * 12,
+        speed: 0.0024 + (i % 4) * 0.0008,
+        sx: 22 + (i % 4) * 6.5,
+        sy: 6.2 + (i % 3) * 1.8,
+        sz: 16.5 + (i % 4) * 4.5,
         phase: i * 1.1,
       });
     }
     return puffs;
   }, []);
 
-  // Instanced rain streaks spanning the expanded 2.5x archipelago
+  // Instanced rain streaks spanning the expanded archipelago
   const rainDrops = useMemo(
     () =>
-      Array.from({ length: 520 }, () => ({
-        x: (Math.random() - 0.5) * 165,
-        y: Math.random() * 68 - 10,
-        z: (Math.random() - 0.5) * 165,
-        speed: 26 + Math.random() * 14,
+      Array.from({ length: 760 }, () => ({
+        x: (Math.random() - 0.5) * 360,
+        y: Math.random() * 96 - 14,
+        z: (Math.random() - 0.5) * 360,
+        speed: 30 + Math.random() * 16,
       })),
     [],
   );
@@ -155,16 +191,22 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
     };
   }, [skyMaterial, starGeo]);
 
-  const mistColor = useMemo(() => {
-    const base = new THREE.Color('#F8F5EE');
+  const seaColor = useMemo(() => {
+    const base = new THREE.Color('#F8F6F1');
     const fogTint = new THREE.Color(atmosphere.fogColor);
-    return `#${base.lerp(fogTint, isRaining ? 0.68 : 0.45).getHexString()}`;
+    return `#${base.lerp(fogTint, isRaining ? 0.65 : 0.42).getHexString()}`;
+  }, [atmosphere.fogColor, isRaining]);
+
+  const corridorColor = useMemo(() => {
+    const base = new THREE.Color('#FCF9F3');
+    const fogTint = new THREE.Color(atmosphere.fogColor);
+    return `#${base.lerp(fogTint, isRaining ? 0.58 : 0.28).getHexString()}`;
   }, [atmosphere.fogColor, isRaining]);
 
   const cloudColor = useMemo(() => {
     const base = new THREE.Color('#FAF7F0');
     const skyTint = new THREE.Color(atmosphere.skyBottom);
-    return `#${base.lerp(skyTint, isRaining ? 0.58 : 0.28).getHexString()}`;
+    return `#${base.lerp(skyTint, isRaining ? 0.55 : 0.25).getHexString()}`;
   }, [atmosphere.skyBottom, isRaining]);
 
   useFrame((state, delta) => {
@@ -174,49 +216,42 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
     skyMaterial.uniforms.uTopColor.value.set(atmosphere.skyTop);
     skyMaterial.uniforms.uBottomColor.value.set(atmosphere.skyBottom);
 
-    if (mistCloudRef.current) {
-      for (let i = 0; i < mistPuffs.length; i += 1) {
-        const p = mistPuffs[i];
+    const updatePuffs = (
+      mesh: THREE.InstancedMesh | null,
+      list: CloudPuff[],
+      bobAmp: number,
+      bobFreq: number,
+    ) => {
+      if (!mesh) return;
+      for (let i = 0; i < list.length; i += 1) {
+        const p = list[i];
         const a = p.angle + t * p.speed;
         dummy.position.set(
           Math.cos(a) * p.radius,
-          p.y + Math.sin(t * 0.45 + p.phase) * 0.65,
+          p.y + Math.sin(t * bobFreq + p.phase) * bobAmp,
           Math.sin(a) * p.radius,
         );
         dummy.rotation.set(0, -a, 0);
         dummy.scale.set(p.sx, p.sy, p.sz);
         dummy.updateMatrix();
-        mistCloudRef.current.setMatrixAt(i, dummy.matrix);
+        mesh.setMatrixAt(i, dummy.matrix);
       }
-      mistCloudRef.current.instanceMatrix.needsUpdate = true;
-    }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
 
-    if (skyCloudRef.current) {
-      for (let i = 0; i < skyPuffs.length; i += 1) {
-        const p = skyPuffs[i];
-        const a = p.angle + t * p.speed;
-        dummy.position.set(
-          Math.cos(a) * p.radius,
-          p.y + Math.sin(t * 0.4 + p.phase) * 0.9,
-          Math.sin(a) * p.radius,
-        );
-        dummy.rotation.set(0, -a, 0);
-        dummy.scale.set(p.sx, p.sy, p.sz);
-        dummy.updateMatrix();
-        skyCloudRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      skyCloudRef.current.instanceMatrix.needsUpdate = true;
-    }
+    updatePuffs(seaCloudRef.current, seaPuffs, 0.85, 0.35);
+    updatePuffs(corridorCloudRef.current, corridorPuffs, 0.72, 0.48);
+    updatePuffs(skyCloudRef.current, skyPuffs, 1.15, 0.3);
 
     if (rainRef.current && isRaining) {
       for (let i = 0; i < rainDrops.length; i += 1) {
         const d = rainDrops[i];
         d.y -= d.speed * clampedDelta;
-        d.x -= 3.2 * clampedDelta;
-        if (d.y < -12) {
-          d.y = 54;
-          d.x = (Math.random() - 0.5) * 165;
-          d.z = (Math.random() - 0.5) * 165;
+        d.x -= 3.6 * clampedDelta;
+        if (d.y < -16) {
+          d.y = 82;
+          d.x = (Math.random() - 0.5) * 360;
+          d.z = (Math.random() - 0.5) * 360;
         }
         dummy.position.set(d.x, d.y, d.z);
         dummy.rotation.set(0, 0, -0.1);
@@ -230,8 +265,8 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
 
   return (
     <group>
-      {/* Monumental Gradient Sky Dome (r = 520, zero clipping) */}
-      <mesh material={skyMaterial} scale={[520, 520, 520]}>
+      {/* Monumental Gradient Sky Dome (r = 1650, zero clipping with camera.far = 3800) */}
+      <mesh material={skyMaterial} scale={[1650, 1650, 1650]}>
         <sphereGeometry args={[1, 24, 16]} />
       </mesh>
 
@@ -240,7 +275,7 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
         <points geometry={starGeo}>
           <pointsMaterial
             color="#FFF7DF"
-            size={1.45}
+            size={3.2}
             transparent
             opacity={atmosphere.starOpacity}
             sizeAttenuation
@@ -249,26 +284,39 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
         </points>
       )}
 
-      {/* Low-Altitude Soft Translucent Mist Cloud Layer */}
-      <instancedMesh ref={mistCloudRef} args={[undefined, undefined, mistPuffs.length]}>
+      {/* Layer 1: Wide Low-Altitude Cloud Sea */}
+      <instancedMesh ref={seaCloudRef} args={[undefined, undefined, seaPuffs.length]}>
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial
-          color={mistColor}
+          color={seaColor}
           transparent
-          opacity={isRaining ? 0.55 : 0.42}
+          opacity={isRaining ? 0.62 : 0.52}
           roughness={0.96}
           depthWrite={false}
           flatShading
         />
       </instancedMesh>
 
-      {/* Upper Drifting Paper-Craft Sky Clouds */}
+      {/* Layer 2: Mid-Altitude Billowing Corridor Cloud Clusters */}
+      <instancedMesh ref={corridorCloudRef} args={[undefined, undefined, corridorPuffs.length]}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial
+          color={corridorColor}
+          transparent
+          opacity={isRaining ? 0.68 : 0.58}
+          roughness={0.94}
+          depthWrite={false}
+          flatShading
+        />
+      </instancedMesh>
+
+      {/* Layer 3: Upper Drifting Paper-Craft Horizon Clouds */}
       <instancedMesh ref={skyCloudRef} args={[undefined, undefined, skyPuffs.length]}>
         <icosahedronGeometry args={[1, 0]} />
         <meshStandardMaterial
           color={cloudColor}
           transparent
-          opacity={0.86}
+          opacity={0.84}
           roughness={0.92}
           flatShading
         />
@@ -277,8 +325,8 @@ export function ArchipelagoAtmosphere({ atmosphere, isRaining }: ArchipelagoAtmo
       {/* Soft Instanced Rainfall Streaks (Never Snow) */}
       {isRaining && (
         <instancedMesh ref={rainRef} args={[undefined, undefined, rainDrops.length]}>
-          <boxGeometry args={[0.07, 2.2, 0.07]} />
-          <meshBasicMaterial color="#D8EBF7" transparent opacity={0.52} />
+          <boxGeometry args={[0.09, 2.8, 0.09]} />
+          <meshBasicMaterial color="#D8EBF7" transparent opacity={0.5} />
         </instancedMesh>
       )}
     </group>

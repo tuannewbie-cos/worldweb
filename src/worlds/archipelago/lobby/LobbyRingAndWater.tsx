@@ -1,7 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { ISLAND_SLOTS, LOBBY_OUTER_RADIUS, LOBBY_WATER_RADIUS } from '../config';
-import { StationDock } from '../StationDock';
+import {
+  ISLAND_SLOTS,
+  LOBBY_OUTER_RADIUS,
+  LOBBY_PLAZA_RADIUS,
+  LOBBY_WATER_RADIUS,
+} from '../config';
+import { LobbyCommandDock } from '../docks/LobbyCommandDock';
+import { InstancedPropGroup, type InstanceTransform } from '../themes/InstancedGroups';
 
 interface LobbyRingAndWaterProps {
   lampStrength: number;
@@ -55,25 +61,57 @@ function createOrganicTier(
   return geo;
 }
 
+/**
+ * 2x Expanded Pick Me Up Central Lobby Base (r = 54):
+ * Monumental outer fortress ring with static snow caps, 4 color-coded LobbyCommandDocks,
+ * 4 broad stone bridges over the turquoise icy lake, and a spacious 2x central citadel plaza.
+ */
 export function LobbyRingAndWater({ lampStrength }: LobbyRingAndWaterProps) {
   const stoneWallGeo = useMemo(
-    () => createRingExtrusion(LOBBY_OUTER_RADIUS, LOBBY_WATER_RADIUS - 0.3, 3.6, 36),
+    () => createRingExtrusion(LOBBY_OUTER_RADIUS, LOBBY_WATER_RADIUS - 0.4, 5.2, 48),
     [],
   );
   const snowWallCapGeo = useMemo(
-    () => createRingExtrusion(LOBBY_OUTER_RADIUS + 0.2, LOBBY_WATER_RADIUS - 0.45, 0.55, 36),
+    () => createRingExtrusion(LOBBY_OUTER_RADIUS + 0.3, LOBBY_WATER_RADIUS - 0.6, 0.72, 48),
     [],
   );
   const innerLedgeGeo = useMemo(
-    () => createRingExtrusion(LOBBY_WATER_RADIUS - 0.25, LOBBY_WATER_RADIUS - 1.35, 1.0, 36),
+    () => createRingExtrusion(LOBBY_WATER_RADIUS - 0.3, LOBBY_WATER_RADIUS - 2.0, 1.4, 48),
     [],
   );
 
-  const centerBaseRock = useMemo(() => createOrganicTier(13.6, 12.6, 1.55, 16, 1.1, 0.05), []);
-  const centerSnow1 = useMemo(() => createOrganicTier(13.75, 13.5, 0.42, 16, 1.1, 0.05), []);
-  const centerRock2 = useMemo(() => createOrganicTier(8.35, 8.95, 1.05, 12, 2.3, 0.05), []);
-  const centerSnow2 = useMemo(() => createOrganicTier(8.45, 8.35, 0.34, 12, 2.3, 0.05), []);
-  const undersideCore = useMemo(() => createOrganicTier(26.1, 2.4, 13.8, 16, 0.8, 0.07), []);
+  const centerBaseRock = useMemo(
+    () => createOrganicTier(LOBBY_PLAZA_RADIUS, LOBBY_PLAZA_RADIUS - 1.6, 2.0, 24, 1.1, 0.03),
+    [],
+  );
+  const centerSnow1 = useMemo(
+    () => createOrganicTier(LOBBY_PLAZA_RADIUS + 0.2, LOBBY_PLAZA_RADIUS - 0.1, 0.48, 24, 1.1, 0.03),
+    [],
+  );
+  const centerRock2 = useMemo(() => createOrganicTier(12.2, 13.0, 1.35, 16, 2.3, 0.03), []);
+  const centerSnow2 = useMemo(() => createOrganicTier(12.35, 12.15, 0.38, 16, 2.3, 0.03), []);
+  const undersideCore = useMemo(() => createOrganicTier(52.2, 4.8, 24.5, 20, 0.8, 0.065), []);
+
+  // Instanced wall battlements around the 2x ring
+  const battlementGeo = useMemo(() => new THREE.BoxGeometry(2.6, 1.1, 1.4), []);
+  const battlementItems = useMemo<InstanceTransform[]>(() => {
+    const items: InstanceTransform[] = [];
+    const count = 48;
+    const r = LOBBY_OUTER_RADIUS - 0.9;
+    for (let i = 0; i < count; i += 1) {
+      const a = (i / count) * Math.PI * 2;
+      // Leave space at the 4 diagonal dock gates & 4 cardinal towers
+      const modQuarter = ((a % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2);
+      if (Math.abs(modQuarter - Math.PI / 4) < 0.14 || modQuarter < 0.1 || modQuarter > Math.PI / 2 - 0.1) {
+        continue;
+      }
+      items.push({
+        position: [Math.sin(a) * r, 5.45, Math.cos(a) * r],
+        rotation: [0, a, 0],
+      });
+    }
+    return items;
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -97,35 +135,32 @@ export function LobbyRingAndWater({ lampStrength }: LobbyRingAndWaterProps) {
     undersideCore,
   ]);
 
-  const watchtowerGlow = 0.25 + lampStrength * 2.1;
-
-  // 4 cardinal perimeter watchtowers + 4 intermediate turrets
+  const watchtowerGlow = 0.3 + lampStrength * 2.2;
   const cardinalAngles = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2];
 
-  // Snow-topped rocky islets & ice floes scattered in the wide turquoise sea ring
   const iceFloes: Array<[number, number, number, number, number]> = [
-    [16.2, 0.62, 6.2, 1.6, 0.55],
-    [-17.4, 0.62, -5.8, 1.9, 0.65],
-    [6.4, 0.62, -17.5, 1.5, 0.5],
-    [-8.5, 0.62, 16.4, 1.75, 0.58],
-    [19.8, 0.62, 1.4, 1.25, 0.42],
-    [-19.2, 0.62, 1.9, 1.35, 0.48],
-    [2.1, 0.62, 19.6, 1.45, 0.45],
-    [-2.4, 0.62, -20.1, 1.3, 0.4],
+    [34.5, 0.65, 11.2, 2.8, 0.72],
+    [-35.2, 0.65, -10.4, 3.1, 0.8],
+    [12.4, 0.65, -35.8, 2.6, 0.68],
+    [-14.5, 0.65, 34.4, 2.9, 0.75],
+    [39.5, 0.65, -2.4, 2.2, 0.58],
+    [-39.2, 0.65, 3.2, 2.4, 0.62],
+    [3.8, 0.65, 39.2, 2.5, 0.6],
+    [-4.2, 0.65, -39.6, 2.3, 0.56],
   ];
 
   return (
     <group>
-      {/* Monumental Floating Underside Rock Core */}
-      <mesh geometry={undersideCore} position={[0, -7.2, 0]} castShadow receiveShadow>
+      {/* Monumental 2x Floating Underside Rock Core */}
+      <mesh geometry={undersideCore} position={[0, -12.6, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#7C695B" roughness={0.94} flatShading />
       </mesh>
       {[
-        [-12.5, -6.4, 10.5, 4.6, 8.8, 0.2, 0.26],
-        [13.2, -6.0, 9.6, 4.4, 8.2, -0.18, -0.24],
-        [-11.8, -6.8, -11.4, 4.8, 9.2, -0.22, 0.2],
-        [12.2, -6.5, -10.8, 4.5, 8.6, 0.22, -0.22],
-        [0, -9.8, 0, 5.4, 7.6, 0.05, 0.08],
+        [-24.5, -11.4, 21.0, 8.2, 15.6, 0.2, 0.26],
+        [25.2, -10.8, 19.6, 7.8, 14.8, -0.18, -0.24],
+        [-23.2, -12.0, -22.4, 8.6, 16.4, -0.22, 0.2],
+        [24.0, -11.5, -21.2, 8.0, 15.2, 0.22, -0.22],
+        [0, -17.5, 0, 10.2, 14.5, 0.05, 0.08],
       ].map(([x, y, z, r, h, rx, rz], idx) => (
         <mesh key={idx} position={[x, y, z]} rotation={[rx, idx * 0.9, rz]} castShadow>
           <coneGeometry args={[r, h, 5]} />
@@ -133,64 +168,58 @@ export function LobbyRingAndWater({ lampStrength }: LobbyRingAndWaterProps) {
         </mesh>
       ))}
 
-      {/* Giant 2.5x Circular Stone Ring Wall */}
-      <mesh geometry={stoneWallGeo} position={[0, -0.35, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#B9A089" roughness={0.88} flatShading />
+      {/* Giant 2x Circular Fortress Stone Ring Wall */}
+      <mesh geometry={stoneWallGeo} position={[0, -0.45, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#B59E88" roughness={0.88} flatShading />
       </mesh>
-      <mesh geometry={innerLedgeGeo} position={[0, -0.25, 0]} receiveShadow>
-        <meshStandardMaterial color="#968473" roughness={0.92} flatShading />
+      <mesh geometry={innerLedgeGeo} position={[0, -0.3, 0]} receiveShadow>
+        <meshStandardMaterial color="#958372" roughness={0.92} flatShading />
       </mesh>
-      {/* Static White Snow Cap along the entire circular wall */}
-      <mesh geometry={snowWallCapGeo} position={[0, 3.22, 0]} castShadow receiveShadow>
+      {/* Static White Snow Cap along the entire circular wall (NO falling snow) */}
+      <mesh geometry={snowWallCapGeo} position={[0, 4.7, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#F2F6FA" roughness={0.82} flatShading />
       </mesh>
 
-      {/* 4 Cardinal Perimeter Watchtowers with Static Snow Roofs */}
+      {/* Instanced Fortress Wall Battlements */}
+      <InstancedPropGroup geometry={battlementGeo} items={battlementItems} color="#A6907B" />
+
+      {/* 4 Cardinal Perimeter Bastion Watchtowers */}
       {cardinalAngles.map((angle, idx) => {
-        const r = LOBBY_OUTER_RADIUS - 1.5;
+        const r = LOBBY_OUTER_RADIUS - 2.6;
         return (
           <group
             key={idx}
-            position={[Math.sin(angle) * r, 3.3, Math.cos(angle) * r]}
+            position={[Math.sin(angle) * r, 4.8, Math.cos(angle) * r]}
             rotation={[0, angle, 0]}
           >
-            <mesh position={[0, 1.35, 0]} castShadow receiveShadow>
-              <boxGeometry args={[3.6, 3.6, 3.6]} />
-              <meshStandardMaterial color="#AD947D" roughness={0.88} flatShading />
+            <mesh position={[0, 2.3, 0]} castShadow receiveShadow>
+              <boxGeometry args={[5.4, 5.4, 5.4]} />
+              <meshStandardMaterial color="#A89079" roughness={0.88} flatShading />
             </mesh>
-            {/* Glowing watchtower windows */}
-            <mesh position={[0, 1.9, 1.83]}>
-              <boxGeometry args={[0.75, 1.1, 0.08]} />
-              <meshStandardMaterial
-                color="#FFF2CC"
-                emissive="#FFB24C"
-                emissiveIntensity={watchtowerGlow}
-                roughness={0.42}
-              />
-            </mesh>
-            <mesh position={[0, 1.9, -1.83]}>
-              <boxGeometry args={[0.75, 1.1, 0.08]} />
-              <meshStandardMaterial
-                color="#FFF2CC"
-                emissive="#FFB24C"
-                emissiveIntensity={watchtowerGlow}
-                roughness={0.42}
-              />
-            </mesh>
-            {/* Timber roof + crisp static white snow cap */}
-            <mesh position={[0, 4.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-              <coneGeometry args={[3.15, 2.2, 4]} />
+            {[2.75, -2.75].map((wz, wIdx) => (
+              <mesh key={wIdx} position={[0, 3.0, wz]}>
+                <boxGeometry args={[1.15, 1.65, 0.1]} />
+                <meshStandardMaterial
+                  color="#FFF2CC"
+                  emissive="#FFB24C"
+                  emissiveIntensity={watchtowerGlow}
+                  roughness={0.4}
+                />
+              </mesh>
+            ))}
+            <mesh position={[0, 6.45, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+              <coneGeometry args={[4.6, 3.4, 4]} />
               <meshStandardMaterial color="#C88246" roughness={0.82} flatShading />
             </mesh>
-            <mesh position={[0, 4.28, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-              <coneGeometry args={[3.0, 2.05, 4]} />
+            <mesh position={[0, 6.72, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+              <coneGeometry args={[4.4, 3.15, 4]} />
               <meshStandardMaterial color="#F6F9FD" roughness={0.8} flatShading />
             </mesh>
           </group>
         );
       })}
 
-      {/* 4 Grand Airship Dock Gates on Circular Wall + 4 Arched Stone Bridges over the Icy Lake */}
+      {/* 4 Grand Pick Me Up Lobby Command Docks + 4 Broad Stone Bridges over the Icy Lake */}
       {ISLAND_SLOTS.map((slot) => {
         const dx = slot.position[0];
         const dz = slot.position[2];
@@ -198,52 +227,46 @@ export function LobbyRingAndWater({ lampStrength }: LobbyRingAndWaterProps) {
         const dirX = dx / dist;
         const dirZ = dz / dist;
         const yaw = Math.atan2(dx, dz);
-        const dockR = LOBBY_OUTER_RADIUS - 0.5;
-        const bridgeMidR = 18.2;
+        const dockR = LOBBY_OUTER_RADIUS - 0.8;
+        const bridgeMidR = 37.8;
 
         return (
           <group key={slot.id}>
-            {/* Symmetrical Lobby Airship Dock facing satellite island */}
-            <StationDock
-              islandIndex={slot.index}
+            <LobbyCommandDock
+              gateIndex={slot.index}
               lampStrength={lampStrength}
-              variant="lobby"
-              position={[dirX * dockR, 3.1, dirZ * dockR]}
+              position={[dirX * dockR, 4.4, dirZ * dockR]}
               rotationY={yaw}
             />
 
-            {/* Snow-Capped Arched Stone Bridge connecting central island to wall gate */}
+            {/* Broad Snow-Dusted Stone Bridge connecting Central Citadel Plaza to Outer Gate */}
             <group
-              position={[dirX * bridgeMidR, 1.55, dirZ * bridgeMidR]}
+              position={[dirX * bridgeMidR, 2.0, dirZ * bridgeMidR]}
               rotation={[0, yaw, 0]}
             >
-              {/* Bridge deck */}
-              <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-                <boxGeometry args={[3.1, 0.36, 11.2]} />
+              <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
+                <boxGeometry args={[5.4, 0.52, 21.8]} />
                 <meshStandardMaterial color="#B5A492" roughness={0.88} flatShading />
               </mesh>
-              {/* Static snow dusting along bridge deck */}
-              <mesh position={[0, 0.94, 0]} receiveShadow>
-                <boxGeometry args={[2.6, 0.1, 10.9]} />
+              <mesh position={[0, 1.36, 0]} receiveShadow>
+                <boxGeometry args={[4.5, 0.12, 21.4]} />
                 <meshStandardMaterial color="#F3F7FB" roughness={0.82} flatShading />
               </mesh>
-              {/* Low stone parapets with snow caps */}
-              {[-1.45, 1.45].map((px, pIdx) => (
-                <group key={pIdx} position={[px, 1.2, 0]}>
+              {[-2.52, 2.52].map((px, pIdx) => (
+                <group key={pIdx} position={[px, 1.72, 0]}>
                   <mesh castShadow>
-                    <boxGeometry args={[0.28, 0.65, 11.1]} />
-                    <meshStandardMaterial color="#9E8D7B" roughness={0.9} flatShading />
+                    <boxGeometry args={[0.42, 0.88, 21.6]} />
+                    <meshStandardMaterial color="#9C8B79" roughness={0.9} flatShading />
                   </mesh>
-                  <mesh position={[0, 0.38, 0]}>
-                    <boxGeometry args={[0.34, 0.14, 11.15]} />
+                  <mesh position={[0, 0.5, 0]}>
+                    <boxGeometry args={[0.48, 0.16, 21.65]} />
                     <meshStandardMaterial color="#F5F8FC" roughness={0.8} flatShading />
                   </mesh>
                 </group>
               ))}
-              {/* Twin bridge support piers standing in the turquoise lake */}
-              {[-2.8, 2.8].map((pz, pIdx) => (
-                <mesh key={pIdx} position={[0, -0.35, pz]} castShadow receiveShadow>
-                  <boxGeometry args={[2.8, 1.9, 1.1]} />
+              {[-6.2, 0, 6.2].map((pz, pIdx) => (
+                <mesh key={pIdx} position={[0, -0.5, pz]} castShadow receiveShadow>
+                  <boxGeometry args={[4.6, 2.8, 1.65]} />
                   <meshStandardMaterial color="#8F7E6E" roughness={0.92} flatShading />
                 </mesh>
               ))}
@@ -252,9 +275,9 @@ export function LobbyRingAndWater({ lampStrength }: LobbyRingAndWaterProps) {
         );
       })}
 
-      {/* Wide Turquoise Icy Sea / Lake inside the circular stone wall */}
+      {/* Wide Turquoise Icy Sea / Lake inside the 2x circular stone wall */}
       <mesh position={[0, 0.45, 0]} receiveShadow>
-        <cylinderGeometry args={[LOBBY_WATER_RADIUS, LOBBY_WATER_RADIUS, 0.25, 36]} />
+        <cylinderGeometry args={[LOBBY_WATER_RADIUS, LOBBY_WATER_RADIUS, 0.3, 48]} />
         <meshStandardMaterial
           color="#46A6B5"
           emissive="#144452"
@@ -273,41 +296,45 @@ export function LobbyRingAndWater({ lampStrength }: LobbyRingAndWaterProps) {
             <meshStandardMaterial color="#8C97A1" roughness={0.86} flatShading />
           </mesh>
           <mesh position={[0, h * 0.55, 0]} receiveShadow>
-            <cylinderGeometry args={[r * 0.85, r * 0.92, 0.18, 6]} />
+            <cylinderGeometry args={[r * 0.85, r * 0.92, 0.22, 6]} />
             <meshStandardMaterial color="#EEF6FA" roughness={0.78} flatShading />
           </mesh>
         </group>
       ))}
 
-      {/* Multi-Tiered Central Snow Island rising from the Turquoise Lake */}
-      <mesh geometry={centerBaseRock} position={[0, 0.9, 0]} castShadow receiveShadow>
+      {/* Expanded 2x Central Snow Plaza rising from the Turquoise Lake (top y ~ 2.15) */}
+      <mesh geometry={centerBaseRock} position={[0, 0.95, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#8E7B6A" roughness={0.9} flatShading />
       </mesh>
-      {/* Tier 1 Static White Snow Blanket (top at y ~ 1.85) */}
-      <mesh geometry={centerSnow1} position={[0, 1.72, 0]} castShadow receiveShadow>
+      <mesh geometry={centerSnow1} position={[0, 1.98, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#F2F6FA" roughness={0.82} flatShading />
       </mesh>
 
-      {/* Tier 2 Elevated Castle Terrace */}
-      <mesh geometry={centerRock2} position={[0, 2.38, -2.1]} castShadow receiveShadow>
+      {/* Paved Stone Central Assembly Courtyard Ring */}
+      <mesh position={[0, 2.24, 0]} receiveShadow>
+        <cylinderGeometry args={[18.8, 19.2, 0.14, 24]} />
+        <meshStandardMaterial color="#D5CCB9" roughness={0.88} flatShading />
+      </mesh>
+
+      {/* Tier 2 Elevated Master Citadel Terrace (top y ~ 3.65) */}
+      <mesh geometry={centerRock2} position={[0, 2.85, -2.5]} castShadow receiveShadow>
         <meshStandardMaterial color="#9A8877" roughness={0.9} flatShading />
       </mesh>
-      {/* Tier 2 Static Snow Blanket (top at y ~ 3.05) */}
-      <mesh geometry={centerSnow2} position={[0, 2.95, -2.1]} castShadow receiveShadow>
+      <mesh geometry={centerSnow2} position={[0, 3.55, -2.5]} castShadow receiveShadow>
         <meshStandardMaterial color="#F6F9FD" roughness={0.8} flatShading />
       </mesh>
 
-      {/* Grand Snow-Dusted Stone Staircase connecting Front Plaza to Castle Terrace */}
-      {[0, 1, 2, 3].map((step) => (
+      {/* Grand Snow-Dusted Stone Staircase connecting Front Plaza to Master Citadel */}
+      {[0, 1, 2, 3, 4].map((step) => (
         <mesh
           key={step}
-          position={[0, 2.02 + step * 0.27, 6.4 - step * 0.62]}
+          position={[0, 2.36 + step * 0.28, 10.6 - step * 0.72]}
           castShadow
           receiveShadow
         >
-          <boxGeometry args={[4.4, 0.28, 0.72]} />
+          <boxGeometry args={[6.2, 0.3, 0.84]} />
           <meshStandardMaterial
-            color={step === 3 ? '#EFF3F7' : '#C8C1B6'}
+            color={step === 4 ? '#EFF3F7' : '#C8C1B6'}
             roughness={0.86}
             flatShading
           />

@@ -22,14 +22,14 @@ export function WorldCanvas() {
 
   const sunPos: [number, number, number] = isArchipelago
     ? [
-        atmosphere.sunPosition[0] * 4.6,
-        atmosphere.sunPosition[1] * 4.4,
-        atmosphere.sunPosition[2] * 4.6,
+        atmosphere.sunPosition[0] * 10.5,
+        atmosphere.sunPosition[1] * 9.8,
+        atmosphere.sunPosition[2] * 10.5,
       ]
     : atmosphere.sunPosition;
 
   const fogArgs: [string, number, number] = isArchipelago
-    ? [atmosphere.fogColor, isRaining ? 145 : 185, isRaining ? 360 : 450]
+    ? [atmosphere.fogColor, isRaining ? 290 : 410, isRaining ? 860 : 1220]
     : [atmosphere.fogColor, 24, 54];
 
   return (
@@ -37,7 +37,7 @@ export function WorldCanvas() {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [30, 114, 162], fov: 40, near: 0.5, far: 1100 }}
+        camera={{ position: [72, 205, 325], fov: 40, near: 0.8, far: 3800 }}
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -57,14 +57,14 @@ export function WorldCanvas() {
           castShadow
           shadow-mapSize-width={isArchipelago ? 2048 : 1024}
           shadow-mapSize-height={isArchipelago ? 2048 : 1024}
-          shadow-camera-near={isArchipelago ? 10 : 2}
-          shadow-camera-far={isArchipelago ? 270 : 48}
-          shadow-camera-left={isArchipelago ? -84 : -11}
-          shadow-camera-right={isArchipelago ? 84 : 11}
-          shadow-camera-top={isArchipelago ? 84 : 11}
-          shadow-camera-bottom={isArchipelago ? -84 : -11}
+          shadow-camera-near={isArchipelago ? 18 : 2}
+          shadow-camera-far={isArchipelago ? 640 : 48}
+          shadow-camera-left={isArchipelago ? -180 : -11}
+          shadow-camera-right={isArchipelago ? 180 : 11}
+          shadow-camera-top={isArchipelago ? 180 : 11}
+          shadow-camera-bottom={isArchipelago ? -180 : -11}
           shadow-bias={-0.0004}
-          shadow-normalBias={0.08}
+          shadow-normalBias={0.12}
         />
 
         {activeWorldId === 'archipelago' && (

@@ -4,6 +4,11 @@ export type IslandSlotId = 'island-1' | 'island-2' | 'island-3' | 'island-4';
 
 export type SmallIslandThemeId = 'japanese' | 'roman' | 'hobbit' | 'meadow';
 
+export interface IslandProgressMeta {
+  ownerLabel: string;
+  floorLevel: number;
+}
+
 export type CameraPresetId =
   | 'overview'
   | 'lobby'

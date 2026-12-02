@@ -1,46 +1,122 @@
 import { create } from 'zustand';
-import { getGateIndexForIsland } from '../airshipRuntime';
+import { AIRSHIP_FLEET_ORDER } from '../registry';
 import type {
   AirshipDockId,
-  AirshipFlightState,
+  AirshipId,
   AirshipProgressState,
   AirshipTierId,
+  AirshipUnitState,
 } from '../types';
 
-const TIER_STORAGE_KEY = 'worldweb:airship-tier:v1';
+const TIERS_STORAGE_KEY = 'worldweb:airship-fleet-tiers:v2';
 
-function loadStoredTier(): AirshipTierId {
-  if (typeof window === 'undefined') return 1;
+const DEFAULT_SHIP_TIERS: Record<AirshipId, AirshipTierId> = {
+  'island-1': 3,
+  'island-2': 2,
+  'island-3': 1,
+  'island-4': 2,
+};
+
+const SHIP_META: Record<AirshipId, { label: string; accentColor: string }> = {
+  'island-1': { label: 'Tàu Đảo 1', accentColor: '#E54D5E' },
+  'island-2': { label: 'Tàu Đảo 2', accentColor: '#32C8DC' },
+  'island-3': { label: 'Tàu Đảo 3', accentColor: '#9B6BFF' },
+  'island-4': { label: 'Tàu Đảo 4', accentColor: '#F2B83B' },
+};
+
+function isValidTier(v: unknown): v is AirshipTierId {
+  return v === 1 || v === 2 || v === 3;
+}
+
+function loadStoredTiers(): Record<AirshipId, AirshipTierId> {
+  if (typeof window === 'undefined') return { ...DEFAULT_SHIP_TIERS };
   try {
-    const raw = window.localStorage.getItem(TIER_STORAGE_KEY);
-    if (raw === '1') return 1;
-    if (raw === '2') return 2;
-    if (raw === '3') return 3;
-    return 1;
+    const raw = window.localStorage.getItem(TIERS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SHIP_TIERS };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SHIP_TIERS };
+    const rec = parsed as Record<string, unknown>;
+    return {
+      'island-1': isValidTier(rec['island-1']) ? rec['island-1'] : DEFAULT_SHIP_TIERS['island-1'],
+      'island-2': isValidTier(rec['island-2']) ? rec['island-2'] : DEFAULT_SHIP_TIERS['island-2'],
+      'island-3': isValidTier(rec['island-3']) ? rec['island-3'] : DEFAULT_SHIP_TIERS['island-3'],
+      'island-4': isValidTier(rec['island-4']) ? rec['island-4'] : DEFAULT_SHIP_TIERS['island-4'],
+    };
   } catch {
-    return 1;
+    return { ...DEFAULT_SHIP_TIERS };
   }
 }
 
-function saveStoredTier(tier: AirshipTierId): void {
+function saveStoredTiers(ships: Record<AirshipId, AirshipUnitState>): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(TIER_STORAGE_KEY, String(tier));
+    const payload: Record<AirshipId, AirshipTierId> = {
+      'island-1': ships['island-1'].tier,
+      'island-2': ships['island-2'].tier,
+      'island-3': ships['island-3'].tier,
+      'island-4': ships['island-4'].tier,
+    };
+    window.localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage errors gracefully
   }
 }
 
+function createInitialFleet(): Record<AirshipId, AirshipUnitState> {
+  const storedTiers = loadStoredTiers();
+  const makeUnit = (id: AirshipId): AirshipUnitState => ({
+    id,
+    homeIslandId: id,
+    label: SHIP_META[id].label,
+    accentColor: SHIP_META[id].accentColor,
+    tier: storedTiers[id],
+    tierChangeSeq: 0,
+    // Each of the 4 Player Islands spawns its own Airship docked at its home pier!
+    flight: {
+      status: 'docked',
+      dockId: id,
+    },
+  });
+
+  return {
+    'island-1': makeUnit('island-1'),
+    'island-2': makeUnit('island-2'),
+    'island-3': makeUnit('island-3'),
+    'island-4': makeUnit('island-4'),
+  };
+}
+
+/**
+ * Computes a deterministic non-overlapping parking slot index (0..3)
+ * among all ships docked at or heading toward `dockId`.
+ */
+export function computeParkingSlot(
+  ships: Record<AirshipId, AirshipUnitState>,
+  shipId: AirshipId,
+  dockId: AirshipDockId,
+): number {
+  const occupants = AIRSHIP_FLEET_ORDER.filter((id) => {
+    const f = ships[id].flight;
+    const assignedDock = f.status === 'docked' ? f.dockId : f.toDockId;
+    return assignedDock === dockId;
+  });
+  const idx = occupants.indexOf(shipId);
+  return idx >= 0 ? idx : 0;
+}
+
 interface AirshipStoreState {
-  selectedTier: AirshipTierId;
-  tierChangeSeq: number;
+  ships: Record<AirshipId, AirshipUnitState>;
+  selectedShipId: AirshipId;
+  flightSpeedMultiplier: number;
   progress: AirshipProgressState;
-  flight: AirshipFlightState;
   isPanelExpanded: boolean;
 
-  selectTier: (tier: AirshipTierId) => void;
-  dispatchToDock: (targetDockId: AirshipDockId, preferredLobbyGate?: 1 | 2 | 3 | 4) => boolean;
-  completeFlight: () => void;
+  selectShip: (shipId: AirshipId) => void;
+  selectShipTier: (shipId: AirshipId, tier: AirshipTierId) => void;
+  setFlightSpeedMultiplier: (speed: number) => void;
+  dispatchShipToDock: (shipId: AirshipId, targetDockId: AirshipDockId) => boolean;
+  dispatchSelectedShipToDock: (targetDockId: AirshipDockId) => boolean;
+  completeShipFlight: (shipId: AirshipId) => void;
   setPanelExpanded: (expanded: boolean) => void;
   togglePanelExpanded: () => void;
 }
@@ -48,73 +124,88 @@ interface AirshipStoreState {
 let flightCounter = 0;
 
 export const useAirshipStore = create<AirshipStoreState>((set, get) => ({
-  selectedTier: loadStoredTier(),
-  tierChangeSeq: 0,
+  ships: createInitialFleet(),
+  selectedShipId: 'island-1',
+  flightSpeedMultiplier: 1.0,
   progress: {
     daysActive: 1,
     currentLevel: 1,
     unlockMode: 'preview',
   },
-  flight: {
-    status: 'docked',
-    dockId: 'lobby',
-    lobbyGateIndex: 4,
-  },
   isPanelExpanded: true,
 
-  selectTier: (tier) => {
-    saveStoredTier(tier);
-    set((state) => ({
-      selectedTier: tier,
-      tierChangeSeq: state.tierChangeSeq + 1,
-    }));
-  },
+  selectShip: (shipId) => set({ selectedShipId: shipId }),
 
-  dispatchToDock: (targetDockId, preferredLobbyGate) => {
-    const { flight } = get();
-    const currentDock = flight.status === 'docked' ? flight.dockId : flight.toDockId;
-    const currentGate =
-      flight.status === 'docked' ? flight.lobbyGateIndex : flight.toLobbyGateIndex;
+  selectShipTier: (shipId, tier) =>
+    set((state) => {
+      const current = state.ships[shipId];
+      const nextShips: Record<AirshipId, AirshipUnitState> = {
+        ...state.ships,
+        [shipId]: {
+          ...current,
+          tier,
+          tierChangeSeq: current.tierChangeSeq + 1,
+        },
+      };
+      saveStoredTiers(nextShips);
+      return { ships: nextShips };
+    }),
 
-    if (flight.status === 'docked' && currentDock === targetDockId) {
-      if (targetDockId !== 'lobby' || !preferredLobbyGate || preferredLobbyGate === currentGate) {
-        return false;
-      }
+  setFlightSpeedMultiplier: (speed) =>
+    set({
+      flightSpeedMultiplier: Number(Math.max(0.25, Math.min(5.0, speed)).toFixed(2)),
+    }),
+
+  dispatchShipToDock: (shipId, targetDockId) => {
+    const { ships } = get();
+    const unit = ships[shipId];
+    const currentDock =
+      unit.flight.status === 'docked' ? unit.flight.dockId : unit.flight.toDockId;
+
+    if (unit.flight.status === 'docked' && currentDock === targetDockId) {
+      return false;
     }
 
-    // Pick facing Lobby gate when flying to Lobby from an island, or from Lobby to an island
-    const fromGate: 1 | 2 | 3 | 4 =
-      currentDock === 'lobby' ? currentGate : getGateIndexForIsland(currentDock);
-    const toGate: 1 | 2 | 3 | 4 =
-      targetDockId === 'lobby'
-        ? (preferredLobbyGate ?? getGateIndexForIsland(currentDock))
-        : getGateIndexForIsland(targetDockId);
-
     flightCounter += 1;
-    set({
-      flight: {
-        status: 'flying',
-        fromDockId: currentDock,
-        toDockId: targetDockId,
-        fromLobbyGateIndex: fromGate,
-        toLobbyGateIndex: toGate,
-        flightSeq: flightCounter,
+    set((state) => ({
+      ships: {
+        ...state.ships,
+        [shipId]: {
+          ...state.ships[shipId],
+          flight: {
+            status: 'flying',
+            fromDockId: currentDock,
+            toDockId: targetDockId,
+            flightSeq: flightCounter,
+          },
+        },
       },
-    });
+    }));
     return true;
   },
 
-  completeFlight: () => {
-    const { flight } = get();
-    if (flight.status !== 'flying') return;
-    set({
-      flight: {
-        status: 'docked',
-        dockId: flight.toDockId,
-        lobbyGateIndex: flight.toLobbyGateIndex,
-      },
-    });
+  dispatchSelectedShipToDock: (targetDockId) => {
+    const { selectedShipId, dispatchShipToDock } = get();
+    return dispatchShipToDock(selectedShipId, targetDockId);
   },
+
+  completeShipFlight: (shipId) =>
+    set((state) => {
+      const unit = state.ships[shipId];
+      if (unit.flight.status !== 'flying') return state;
+      return {
+        ships: {
+          ...state.ships,
+          [shipId]: {
+            ...unit,
+            flight: {
+              status: 'docked',
+              dockId: unit.flight.toDockId,
+            },
+          },
+        },
+      };
+    }),
 
   setPanelExpanded: (expanded) => set({ isPanelExpanded: expanded }),
   togglePanelExpanded: () => set((state) => ({ isPanelExpanded: !state.isPanelExpanded })),

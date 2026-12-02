@@ -1,6 +1,6 @@
 import type { InterpolatedAtmosphere } from '@/types/world';
 import { useWorldStore } from '@/store/useWorldStore';
-import { AirshipActor } from '@/features/airship/AirshipActor';
+import { AirshipFleet } from '@/features/airship/AirshipFleet';
 import { ISLAND_SLOTS } from './config';
 import { ArchipelagoAtmosphere } from './ArchipelagoAtmosphere';
 import { WinterLobbyIsland } from './lobby/WinterLobbyIsland';
@@ -18,10 +18,10 @@ export function ArchipelagoWorld({ atmosphere, isRaining }: ArchipelagoWorldProp
     <group>
       <ArchipelagoAtmosphere atmosphere={atmosphere} isRaining={isRaining} />
 
-      {/* Central 2.5x Winter Christmas Lobby Island at [0, 0, 0] */}
+      {/* Central 2x Pick Me Up Lobby Island at [0, 0, 0] */}
       <WinterLobbyIsland lampStrength={atmosphere.lampStrength} />
 
-      {/* 4 Symmetrical 2.5x Customizable Satellite Islands */}
+      {/* 4 Widely-Separated Player Islands (Floor-1 Walls + Enlarged Themed Docks) */}
       {ISLAND_SLOTS.map((slot) => (
         <SmallIslandContainer
           key={slot.id}
@@ -31,8 +31,8 @@ export function ArchipelagoWorld({ atmosphere, isRaining }: ArchipelagoWorldProp
         />
       ))}
 
-      {/* 3-Tier Pick Me Up Inspired Evolving Airship Actor */}
-      <AirshipActor lampStrength={atmosphere.lampStrength} />
+      {/* 4 Independent Per-Island Airships spawning at their home piers */}
+      <AirshipFleet lampStrength={atmosphere.lampStrength} />
     </group>
   );
 }

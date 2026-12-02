@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type {
   CameraPresetId,
+  IslandProgressMeta,
   IslandSlotId,
   SmallIslandThemeId,
   TimePeriodId,
@@ -21,6 +22,13 @@ export const DEFAULT_ISLAND_THEMES: Record<IslandSlotId, SmallIslandThemeId> = {
   'island-2': 'roman',
   'island-3': 'hobbit',
   'island-4': 'meadow',
+};
+
+export const DEFAULT_ISLAND_PROGRESS: Record<IslandSlotId, IslandProgressMeta> = {
+  'island-1': { ownerLabel: 'Đảo Người Chơi 1', floorLevel: 1 },
+  'island-2': { ownerLabel: 'Đảo Người Chơi 2', floorLevel: 1 },
+  'island-3': { ownerLabel: 'Đảo Người Chơi 3', floorLevel: 1 },
+  'island-4': { ownerLabel: 'Đảo Người Chơi 4', floorLevel: 1 },
 };
 
 const VALID_THEME_IDS: readonly SmallIslandThemeId[] = ['japanese', 'roman', 'hobbit', 'meadow'];
@@ -81,8 +89,11 @@ interface WorldStoreState {
   isInviteModalOpen: boolean;
   isThemePanelOpen: boolean;
   isAudioPanelOpen: boolean;
+  isShopModalOpen: boolean;
+  isGachaModalOpen: boolean;
   focusedIslandSlot: IslandSlotId | null;
   islandThemes: Record<IslandSlotId, SmallIslandThemeId>;
+  islandProgress: Record<IslandSlotId, IslandProgressMeta>;
   toast: ToastNotice | null;
 
   setActiveWorldId: (worldId: string) => void;
@@ -102,6 +113,8 @@ interface WorldStoreState {
   setInviteModalOpen: (open: boolean) => void;
   setThemePanelOpen: (open: boolean, focusSlot?: IslandSlotId | null) => void;
   setAudioPanelOpen: (open: boolean) => void;
+  setShopModalOpen: (open: boolean) => void;
+  setGachaModalOpen: (open: boolean) => void;
   setIslandTheme: (slotId: IslandSlotId, themeId: SmallIslandThemeId) => void;
   resetIslandThemes: () => void;
   showToast: (title: string, detail?: string) => void;
@@ -126,8 +139,11 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   isInviteModalOpen: false,
   isThemePanelOpen: false,
   isAudioPanelOpen: false,
+  isShopModalOpen: false,
+  isGachaModalOpen: false,
   focusedIslandSlot: null,
   islandThemes: loadStoredIslandThemes(),
+  islandProgress: { ...DEFAULT_ISLAND_PROGRESS },
   toast: null,
 
   setActiveWorldId: (worldId) =>
@@ -187,26 +203,86 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   setWorldModalOpen: (open) =>
     set({
       isWorldModalOpen: open,
-      ...(open ? { isInviteModalOpen: false, isThemePanelOpen: false, isAudioPanelOpen: false } : {}),
+      ...(open
+        ? {
+            isInviteModalOpen: false,
+            isThemePanelOpen: false,
+            isAudioPanelOpen: false,
+            isShopModalOpen: false,
+            isGachaModalOpen: false,
+          }
+        : {}),
     }),
 
   setInviteModalOpen: (open) =>
     set({
       isInviteModalOpen: open,
-      ...(open ? { isWorldModalOpen: false, isThemePanelOpen: false, isAudioPanelOpen: false } : {}),
+      ...(open
+        ? {
+            isWorldModalOpen: false,
+            isThemePanelOpen: false,
+            isAudioPanelOpen: false,
+            isShopModalOpen: false,
+            isGachaModalOpen: false,
+          }
+        : {}),
     }),
 
   setThemePanelOpen: (open, focusSlot = null) =>
     set({
       isThemePanelOpen: open,
       focusedIslandSlot: open ? focusSlot : null,
-      ...(open ? { isWorldModalOpen: false, isInviteModalOpen: false, isAudioPanelOpen: false } : {}),
+      ...(open
+        ? {
+            isWorldModalOpen: false,
+            isInviteModalOpen: false,
+            isAudioPanelOpen: false,
+            isShopModalOpen: false,
+            isGachaModalOpen: false,
+          }
+        : {}),
     }),
 
   setAudioPanelOpen: (open) =>
     set({
       isAudioPanelOpen: open,
-      ...(open ? { isWorldModalOpen: false, isInviteModalOpen: false, isThemePanelOpen: false } : {}),
+      ...(open
+        ? {
+            isWorldModalOpen: false,
+            isInviteModalOpen: false,
+            isThemePanelOpen: false,
+            isShopModalOpen: false,
+            isGachaModalOpen: false,
+          }
+        : {}),
+    }),
+
+  setShopModalOpen: (open) =>
+    set({
+      isShopModalOpen: open,
+      ...(open
+        ? {
+            isWorldModalOpen: false,
+            isInviteModalOpen: false,
+            isThemePanelOpen: false,
+            isAudioPanelOpen: false,
+            isGachaModalOpen: false,
+          }
+        : {}),
+    }),
+
+  setGachaModalOpen: (open) =>
+    set({
+      isGachaModalOpen: open,
+      ...(open
+        ? {
+            isWorldModalOpen: false,
+            isInviteModalOpen: false,
+            isThemePanelOpen: false,
+            isAudioPanelOpen: false,
+            isShopModalOpen: false,
+          }
+        : {}),
     }),
 
   setIslandTheme: (slotId, themeId) =>

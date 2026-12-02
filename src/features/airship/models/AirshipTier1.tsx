@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export interface AirshipModelProps {
   lampStrength: number;
   propellerSpeed: number;
+  thrustIntensity?: number;
 }
 
 function createSkiffHullGeometry(): THREE.BufferGeometry {
@@ -37,7 +38,11 @@ function createSkiffHullGeometry(): THREE.BufferGeometry {
  * Humble rustic wooden skiff (~45% size of Tier 3) with twin wooden wind-propellers,
  * open helm wheel, bow warm lantern post, and small cloth tail rudder fin.
  */
-export function AirshipTier1({ lampStrength, propellerSpeed }: AirshipModelProps) {
+export function AirshipTier1({
+  lampStrength,
+  propellerSpeed,
+  thrustIntensity = 0.2,
+}: AirshipModelProps) {
   const leftPropRef = useRef<THREE.Group>(null);
   const rightPropRef = useRef<THREE.Group>(null);
   const rudderRef = useRef<THREE.Mesh>(null);
@@ -159,6 +164,22 @@ export function AirshipTier1({ lampStrength, propellerSpeed }: AirshipModelProps
               </mesh>
             ))}
           </group>
+          {/* Warm amber engine exhaust glow scaling with thrust */}
+          <mesh
+            position={[0, 0, -0.68 - thrustIntensity * 0.22]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[1, 0.45 + thrustIntensity * 1.1, 1]}
+          >
+            <coneGeometry args={[0.19, 0.72, 6]} />
+            <meshStandardMaterial
+              color="#FFE7A6"
+              emissive="#FF9D3B"
+              emissiveIntensity={0.6 + thrustIntensity * 2.2}
+              transparent
+              opacity={Math.min(0.88, 0.2 + thrustIntensity * 0.6)}
+              depthWrite={false}
+            />
+          </mesh>
         </group>
       ))}
 

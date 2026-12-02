@@ -2,7 +2,11 @@ import type { IslandSlotId } from '@/types/world';
 
 export type AirshipTierId = 1 | 2 | 3;
 
-export type AirshipDockId = 'lobby' | IslandSlotId;
+export type AirshipId = IslandSlotId;
+
+export type LobbyGateId = 'lobby-1' | 'lobby-2' | 'lobby-3' | 'lobby-4';
+
+export type AirshipDockId = LobbyGateId | IslandSlotId;
 
 export type AirshipUnlockMode = 'preview' | 'daily';
 
@@ -29,13 +33,20 @@ export type AirshipFlightState =
   | {
       status: 'docked';
       dockId: AirshipDockId;
-      lobbyGateIndex: 1 | 2 | 3 | 4;
     }
   | {
       status: 'flying';
       fromDockId: AirshipDockId;
       toDockId: AirshipDockId;
-      fromLobbyGateIndex: 1 | 2 | 3 | 4;
-      toLobbyGateIndex: 1 | 2 | 3 | 4;
       flightSeq: number;
     };
+
+export interface AirshipUnitState {
+  id: AirshipId;
+  homeIslandId: IslandSlotId;
+  label: string;
+  accentColor: string;
+  tier: AirshipTierId;
+  tierChangeSeq: number;
+  flight: AirshipFlightState;
+}
