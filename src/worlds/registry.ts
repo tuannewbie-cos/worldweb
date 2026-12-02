@@ -151,6 +151,12 @@ const ARCHIPELAGO_CAMERA_PRESETS: CameraPreset[] = [
     position: localToIslandWorld(slot, 19, 20, 36),
     target: localToIslandWorld(slot, 0, 1.0, 0.6),
   })),
+  {
+    id: 'airship',
+    label: 'Tàu Bay',
+    position: [38, 12, 38],
+    target: [27.5, 6.2, 27.5],
+  },
 ];
 
 export const WORLDS_REGISTRY: WorldDefinition[] = [

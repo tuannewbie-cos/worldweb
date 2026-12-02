@@ -26,7 +26,7 @@ export function TimeDock() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex justify-center px-3 sm:bottom-5">
-      <div className="paper-card pointer-events-auto w-full max-w-3xl rounded-3xl px-4 py-3 sm:px-5 sm:py-3.5">
+      <div className="paper-card pointer-events-auto w-full max-w-4xl rounded-3xl px-4 py-3 sm:px-5 sm:py-3.5">
         {/* Row 1: 4 Time Period Buttons */}
         <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-[#EAE1CF]/75 p-1">
           {TIME_PERIODS.map((period) => {

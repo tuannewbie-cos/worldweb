@@ -1,4 +1,5 @@
 import type { CameraPresetId, IslandSlotId, SmallIslandThemeId } from '@/types/world';
+import type { AirshipFlightState } from '@/features/airship/types';
 
 export type MusicThemeId = 'overview' | 'lobby' | SmallIslandThemeId;
 
@@ -176,10 +177,15 @@ export function resolveMusicThemeId(
   activeWorldId: string,
   activeCameraPreset: CameraPresetId,
   islandThemes: Record<IslandSlotId, SmallIslandThemeId>,
+  airshipFlight?: AirshipFlightState,
 ): MusicThemeId {
   if (activeWorldId === 'island-meadow') return 'meadow';
   if (activeCameraPreset === 'overview') return 'overview';
   if (activeCameraPreset === 'lobby') return 'lobby';
+  if (activeCameraPreset === 'airship') {
+    if (!airshipFlight || airshipFlight.status === 'flying') return 'overview';
+    return airshipFlight.dockId === 'lobby' ? 'lobby' : islandThemes[airshipFlight.dockId];
+  }
   if (
     activeCameraPreset === 'island-1' ||
     activeCameraPreset === 'island-2' ||

@@ -3,6 +3,8 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import type * as THREE from 'three';
 import { useWorldStore } from '@/store/useWorldStore';
+import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
+import type { AirshipDockId } from '@/features/airship/types';
 
 interface StationDockProps {
   islandIndex: 1 | 2 | 3 | 4;
@@ -28,6 +30,9 @@ export function StationDock({
   const beaconLeftRef = useRef<THREE.Mesh>(null);
   const beaconRightRef = useRef<THREE.Mesh>(null);
   const showToast = useWorldStore((s) => s.showToast);
+  const selectCameraPreset = useWorldStore((s) => s.selectCameraPreset);
+  const dispatchToDock = useAirshipStore((s) => s.dispatchToDock);
+  const setPanelExpanded = useAirshipStore((s) => s.setPanelExpanded);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -41,9 +46,23 @@ export function StationDock({
 
   const handleDockClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    showToast(
-      `Bến Tàu Bay Đảo ${islandIndex} ↔ Sảnh Lobby — Hệ thống tàu bay sẽ ra mắt ở bản sau`,
-    );
+    const targetDock: AirshipDockId =
+      variant === 'lobby' ? 'lobby' : (`island-${islandIndex}` as AirshipDockId);
+    const dockName = variant === 'lobby' ? `Sảnh Lobby (Cổng ${islandIndex})` : `Đảo ${islandIndex}`;
+    const launched = dispatchToDock(targetDock, variant === 'lobby' ? islandIndex : undefined);
+    setPanelExpanded(true);
+    if (launched) {
+      showToast(
+        `Gọi Tàu Bay tới Bến ${dockName}`,
+        'Tàu đang rời bến và bay qua tầng mây mù...',
+      );
+    } else {
+      selectCameraPreset('airship');
+      showToast(
+        `Tàu Bay đang neo đậu tại Bến ${dockName}`,
+        'Chọn bến khác trên bảng Tàu Bay để xuất phát.',
+      );
+    }
   };
 
   const beaconGlow = 0.55 + lampStrength * 2.3 + (hovered ? 0.5 : 0);

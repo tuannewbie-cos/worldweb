@@ -8,6 +8,7 @@ export type CameraPresetId =
   | 'overview'
   | 'lobby'
   | IslandSlotId
+  | 'airship'
   | 'teahouse'
   | 'waterfall'
   | 'pets';

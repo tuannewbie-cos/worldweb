@@ -1,5 +1,6 @@
 import type { InterpolatedAtmosphere } from '@/types/world';
 import { useWorldStore } from '@/store/useWorldStore';
+import { AirshipActor } from '@/features/airship/AirshipActor';
 import { ISLAND_SLOTS } from './config';
 import { ArchipelagoAtmosphere } from './ArchipelagoAtmosphere';
 import { WinterLobbyIsland } from './lobby/WinterLobbyIsland';
@@ -29,6 +30,9 @@ export function ArchipelagoWorld({ atmosphere, isRaining }: ArchipelagoWorldProp
           lampStrength={atmosphere.lampStrength}
         />
       ))}
+
+      {/* 3-Tier Pick Me Up Inspired Evolving Airship Actor */}
+      <AirshipActor lampStrength={atmosphere.lampStrength} />
     </group>
   );
 }

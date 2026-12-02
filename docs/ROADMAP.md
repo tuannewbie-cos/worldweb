@@ -33,10 +33,15 @@ Tài liệu mô tả định hướng phát triển dài hạn của **WorldWeb*
 
 ---
 
-## Phase 3 — Hệ Thống Tàu Bay & Trồng Nuôi Pet
-- [ ] Vận hành tuyến tàu bay thực tế di chuyển giữa 4 Bến Tàu Bay và Sảnh Lobby.
-- [ ] Kích hoạt tương tác trồng & nuôi Pet trên 5 ô đất `PetPlot` (`src/features/pets/`): `seed` → `sprout` → `baby` → `grown`.
-- [ ] Bộ sưu tập loài Pet theo từng nền văn minh & mở khóa thế giới mới (**Thung Lũng Hoa**).
+## Phase 3 — Hệ Thống Tàu Bay 3 Mốc Tiến Hóa (Cảm hứng *Pick Me Up*) *(Đã hoàn thành)*
+- [x] Kiến trúc tiến hóa độc lập `src/features/airship/` (`types.ts`, `registry.ts`, `store/useAirshipStore.ts`, `airshipRuntime.ts`, `AirshipActor.tsx`) chuẩn bị sẵn trường `daysActive`, `currentLevel`, `unlockMode: 'preview' | 'daily'` để mở khóa tự động theo số ngày gắn bó.
+- [x] Dựng 3 mẫu Tàu Bay 3D low-poly / stylized tách module (`models/AirshipTier1.tsx`, `models/AirshipTier2.tsx`, `models/AirshipTier3.tsx`):
+  - **Mốc 1 · Thuyền Bay Gỗ Nhỏ (Ngày 1):** Thân thuyền gỗ thuôn mộc mạc, cặp cánh quạt gió 2 bên, bánh lái gỗ, đèn lồng mũi & vây đuôi vải.
+  - **Mốc 2 · Khinh Hạm Gỗ Đồng (Ngày 7):** Thân gỗ gia cố ốp đồng tối, cabin mái vòm đèn vàng ấm, 2 tua-bin kim loại, trụ lõi năng lượng xanh ngọc nhỏ & vây mũi.
+  - **Mốc 3 · Chiến Hạm Sừng Cừu (Ngày 30):** Thân tàu bầu mũi tròn viền giáp đồng vàng, **đầu lâu cừu sừng xoắn** ở mũi, cặp cánh cân bằng trục cầu đồng + bản cánh thép xanh, **4 động cơ tua-bin hạng nặng**, **tháp lõi năng lượng lưới phát sáng xanh ngọc chóp đồng**, và **khoang chỉ huy vòm bán nguyệt** 2 tầng cửa sổ đèn ấm.
+- [x] Hoạt động **bay di chuyển mượt giữa 5 Bến Đỗ Tàu Bay** theo đường cong `CatmullRomCurve3` lướt qua mây mù (nghiêng cánh ôm cua, cánh quạt tăng tốc, tránh va chạm đảo/lâu đài) + bấm trực tiếp Bến Tàu Bay để gọi tàu.
+- [x] Thanh chọn nhanh 3 mốc tàu thử nghiệm (`AirshipControlBar.tsx`), điều phối bay nhanh 5 đảo và góc máy **Theo dõi Tàu (`Tàu Bay`)** bám mượt theo tàu bay vẫn cho xoay 360° & zoom cận cảnh.
+- [ ] Giai đoạn mở rộng tiếp theo: Bật chế độ mở khóa tự động theo số ngày đăng nhập (`unlockMode: 'daily'`), hệ thống trồng & nuôi Pet (`src/features/pets/`: `seed` → `sprout` → `baby` → `grown`) và mở khóa **Thung Lũng Hoa**.
 
 ---
 

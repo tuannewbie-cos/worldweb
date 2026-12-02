@@ -3,6 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useWorldStore } from '@/store/useWorldStore';
+import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
+import { getAirshipTier } from '@/features/airship/registry';
+import { airshipLiveState } from '@/features/airship/airshipRuntime';
 import { getWorldById } from '@/worlds/registry';
 
 export function CameraRig() {
@@ -16,13 +19,42 @@ export function CameraRig() {
   const isPlayingCycle = useWorldStore((s) => s.isPlayingCycle);
   const advanceTimeHours = useWorldStore((s) => s.advanceTimeHours);
 
+  const selectedTier = useAirshipStore((s) => s.selectedTier);
+
   const world = getWorldById(activeWorldId);
+  const isFollowAirship = activeWorldId === 'archipelago' && activeCameraPreset === 'airship';
 
   const targetPosRef = useRef(new THREE.Vector3(30, 114, 162));
   const targetLookRef = useRef(new THREE.Vector3(0, -10, 6));
   const isTransitioningRef = useRef(false);
 
+  // Previous frame ship position for delta-locked OrbitControls follow camera
+  const prevShipPosRef = useRef(new THREE.Vector3());
+  const hasPrevShipPosRef = useRef(false);
+  const shipDeltaTmp = useRef(new THREE.Vector3());
+
   useEffect(() => {
+    if (isFollowAirship) {
+      const shipPos = airshipLiveState.position;
+      const tier = getAirshipTier(selectedTier);
+      const heading = airshipLiveState.headingY;
+      // Ideal 3/4 bow-hero close-up angle so Ram Skull, turbines & glowing core shine
+      const angle = heading + 0.62;
+      const dist = tier.cameraDistance;
+
+      targetPosRef.current.set(
+        shipPos.x + Math.sin(angle) * dist,
+        shipPos.y + dist * 0.42,
+        shipPos.z + Math.cos(angle) * dist,
+      );
+      targetLookRef.current.set(shipPos.x, shipPos.y + 0.9, shipPos.z);
+      prevShipPosRef.current.copy(shipPos);
+      hasPrevShipPosRef.current = true;
+      isTransitioningRef.current = true;
+      return;
+    }
+
+    hasPrevShipPosRef.current = false;
     const activeWorld = getWorldById(activeWorldId);
     const preset =
       activeWorld.cameraPresets.find((p) => p.id === activeCameraPreset) ??
@@ -32,7 +64,7 @@ export function CameraRig() {
     targetPosRef.current.set(...preset.position);
     targetLookRef.current.set(...preset.target);
     isTransitioningRef.current = true;
-  }, [activeWorldId, activeCameraPreset, cameraRequestId]);
+  }, [activeWorldId, activeCameraPreset, cameraRequestId, isFollowAirship, selectedTier]);
 
   useFrame((_, delta) => {
     const clampedDelta = Math.min(delta, 0.1);
@@ -41,8 +73,21 @@ export function CameraRig() {
       advanceTimeHours(clampedDelta * 0.52);
     }
 
+    // In Follow Airship mode, smoothly carry both camera & OrbitControls target along with ship motion
+    if (isFollowAirship && controlsRef.current && airshipLiveState.initialized) {
+      if (hasPrevShipPosRef.current) {
+        shipDeltaTmp.current.subVectors(airshipLiveState.position, prevShipPosRef.current);
+        camera.position.add(shipDeltaTmp.current);
+        controlsRef.current.target.add(shipDeltaTmp.current);
+        targetPosRef.current.add(shipDeltaTmp.current);
+        targetLookRef.current.add(shipDeltaTmp.current);
+      }
+      prevShipPosRef.current.copy(airshipLiveState.position);
+      hasPrevShipPosRef.current = true;
+    }
+
     if (isTransitioningRef.current && controlsRef.current) {
-      const alpha = 1 - Math.exp(-clampedDelta * 4.2);
+      const alpha = 1 - Math.exp(-clampedDelta * 4.4);
       camera.position.lerp(targetPosRef.current, alpha);
       controlsRef.current.target.lerp(targetLookRef.current, alpha);
       controlsRef.current.update();
@@ -62,10 +107,10 @@ export function CameraRig() {
       enableDamping
       dampingFactor={0.06}
       enablePan={false}
-      minDistance={world.cameraLimits.minDistance}
+      minDistance={isFollowAirship ? 5.2 : world.cameraLimits.minDistance}
       maxDistance={world.cameraLimits.maxDistance}
-      minPolarAngle={0.2}
-      maxPolarAngle={Math.PI * 0.48}
+      minPolarAngle={0.18}
+      maxPolarAngle={isFollowAirship ? Math.PI * 0.58 : Math.PI * 0.48}
       autoRotate={isAutoOrbit}
       autoRotateSpeed={0.55}
       onStart={() => {

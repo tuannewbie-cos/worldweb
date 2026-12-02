@@ -6,11 +6,13 @@ import {
   Globe2,
   Music,
   Palette,
+  Ship,
   Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { useWorldStore } from '@/store/useWorldStore';
+import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
 import {
   formatVirtualClock,
   getTimePeriodFromHour,
@@ -40,6 +42,9 @@ export function TopHud() {
   const setInviteModalOpen = useWorldStore((s) => s.setInviteModalOpen);
   const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
   const setAudioPanelOpen = useWorldStore((s) => s.setAudioPanelOpen);
+  const isAirshipPanelOpen = useAirshipStore((s) => s.isPanelExpanded);
+  const toggleAirshipPanel = useAirshipStore((s) => s.togglePanelExpanded);
+  const airshipFlight = useAirshipStore((s) => s.flight);
 
   const isArchipelago = activeWorldId === 'archipelago';
   const world = getWorldById(activeWorldId);
@@ -47,7 +52,10 @@ export function TopHud() {
   const periodMeta = getTimePeriodMeta(timeHours);
   const clockText = formatVirtualClock(timeHours);
   const room = multiplayerService.getRoomState();
-  const trackMeta = MUSIC_TRACKS[resolveMusicThemeId(activeWorldId, activeCameraPreset, islandThemes)];
+  const trackMeta =
+    MUSIC_TRACKS[
+      resolveMusicThemeId(activeWorldId, activeCameraPreset, islandThemes, airshipFlight)
+    ];
   const anyAudioOn = isMusicEnabled || isAudioEnabled;
 
   if (isUiHidden) {
@@ -100,6 +108,14 @@ export function TopHud() {
 
       {/* Top-Right: Compact Pill Actions (Rain restored, NO snow button) */}
       <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:justify-end sm:gap-2">
+        {isArchipelago && (
+          <PillButton
+            icon={<Ship className="h-3.5 w-3.5" />}
+            label="Tàu Bay"
+            active={isAirshipPanelOpen}
+            onClick={toggleAirshipPanel}
+          />
+        )}
         {isArchipelago && (
           <PillButton
             icon={<Palette className="h-3.5 w-3.5" />}

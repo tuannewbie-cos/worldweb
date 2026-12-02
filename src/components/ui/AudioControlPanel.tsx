@@ -1,5 +1,6 @@
 import { CloudRain, Music, Volume2, X } from 'lucide-react';
 import { useWorldStore } from '@/store/useWorldStore';
+import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
 import { MUSIC_TRACKS, resolveMusicThemeId } from '@/services/audio/themeMusicEngine';
 
 export function AudioControlPanel() {
@@ -7,6 +8,7 @@ export function AudioControlPanel() {
   const activeWorldId = useWorldStore((s) => s.activeWorldId);
   const activeCameraPreset = useWorldStore((s) => s.activeCameraPreset);
   const islandThemes = useWorldStore((s) => s.islandThemes);
+  const airshipFlight = useAirshipStore((s) => s.flight);
   const isMusicEnabled = useWorldStore((s) => s.isMusicEnabled);
   const isAudioEnabled = useWorldStore((s) => s.isAudioEnabled);
   const audioVolume = useWorldStore((s) => s.audioVolume);
@@ -18,7 +20,12 @@ export function AudioControlPanel() {
 
   if (!isOpen) return null;
 
-  const currentTrackId = resolveMusicThemeId(activeWorldId, activeCameraPreset, islandThemes);
+  const currentTrackId = resolveMusicThemeId(
+    activeWorldId,
+    activeCameraPreset,
+    islandThemes,
+    airshipFlight,
+  );
   const trackMeta = MUSIC_TRACKS[currentTrackId];
 
   return (
