@@ -15,6 +15,8 @@ export function WorldSelectorModal() {
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-[#2E241B]/35 p-4 backdrop-blur-[3px]"
       onClick={() => setWorldModalOpen(false)}
+      onWheel={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
     >
       <div
         className="paper-card w-full max-w-2xl rounded-3xl p-5 sm:p-6"

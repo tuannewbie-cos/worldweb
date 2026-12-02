@@ -1,63 +1,47 @@
-# WorldWeb — Project Rules & Engineering Standards
+# WorldWeb — Project Rules & Engineering Standards (30-Day PC Roadmap)
 
-Mọi AI assistant và thành viên phát triển dự án **WorldWeb** BẮT BUỘC tuân thủ toàn bộ quy tắc dưới đây trong suốt vòng đời dự án.
-
----
-
-## 1. Khóa Phạm Vi Thư Mục (Workspace Isolation — Tuyệt Đối)
-1. **Chỉ thao tác trong thư mục gốc dự án hiện tại (Current Workspace Root).**
-2. **Cấm tuyệt đối tác động ra bên ngoài:**
-   - Không đọc, tạo, sửa, di chuyển hoặc xóa bất kỳ file/thư mục nào ngoài workspace (cấm `../`, Desktop, Documents, `~`, hay repo khác).
-   - Không cài đặt gói toàn cục (`npm install -g`, `brew`, `sudo`, ...). Chỉ cài gói cục bộ vào `package.json`.
-   - Không sửa cấu hình toàn cục (`git config --global`, `.zshrc`, `.bashrc`, `.gitconfig` toàn cục). Nếu cần cấu hình Git, chỉ dùng `--local`.
-   - Không chạy lệnh phá hủy lịch sử (`git push --force`, `git reset --hard`) hoặc xóa rộng khi chưa có xác nhận trực tiếp.
+Mọi AI assistant và thành viên phát triển dự án **WorldWeb** BẮT BUỘC tuân thủ toàn bộ quy tắc dưới đây trong suốt lộ trình 30 ngày hướng tới bản **Alpha PC (`v1.0-alpha-pc`)**.
 
 ---
 
-## 2. Nguyên Tắc Kiến Trúc & Bảo Trì Lâu Dài
-1. **Tách biệt Dữ liệu (Config / Registry) khỏi Hiển thị (Renderer / UI):**
-   - Mỗi thế giới 3D được khai báo qua `src/worlds/registry.ts` và cô lập hoàn toàn trong `src/worlds/<world-id>/`.
-   - Thêm thế giới mới hoặc loài Pet mới chỉ cần mở rộng registry/data, không sửa đè core renderer.
-2. **Chia nhỏ module theo trách nhiệm:**
-   - Ưu tiên giữ mỗi file dưới **250–300 dòng**.
-   - Tách riêng cảnh quan 3D (terrain, water, architecture, foliage, atmosphere, props) thay vì gom vào một file khổng lồ.
-3. **TypeScript nghiêm ngặt:**
-   - Bật `strict: true`, hạn chế tối đa `any` (không dùng `as any`).
-   - Đặt các interfaces/types dùng chung tại `src/types/` hoặc `types.ts` trong từng domain (`features/pets`, `services/multiplayer`).
-4. **Zero Broken Assets & Hiệu năng WebGL:**
-   - Ưu tiên Procedural Geometry low-poly / paper-craft (`flatShading`), vật liệu nhẹ, không phụ thuộc asset dễ gãy link.
-   - Giới hạn `dpr={[1, 2]}`, giới hạn góc xoay/zoom của `OrbitControls` để không lật đáy đảo, tương thích desktop & mobile.
-   - Luôn có fallback/mock provider cục bộ cho các hệ thống chưa nối backend (Multiplayer, Pets).
-5. **Typography tiếng Việt:**
-   - Sử dụng font hỗ trợ tiếng Việt đầy đủ (`Be Vietnam Pro`, `Plus Jakarta Sans`).
+## 1. Khóa Phạm Vi Thư Mục & Phạm Vi Theo Ngày (Strict Scope Lock)
+1. **Cô lập tuyệt đối thư mục dự án (Workspace Isolation):**
+   - CHỈ đọc, tạo, sửa, xóa file và chạy lệnh terminal bên trong thư mục gốc dự án hiện tại (`worldweb`).
+   - Cấm tuyệt đối tác động ra ngoài dự án: cấm `../`, Desktop, Documents, `~`, `npm install -g`, `brew`, `sudo`, `git config --global`, `git push --force`, `git reset --hard`.
+2. **Khóa phạm vi theo từng ngày trong Lộ trình 30 Ngày:**
+   - Mỗi ngày trong lộ trình 30 ngày **chỉ được sửa đúng các module thuộc nhiệm vụ ngày đó** và cập nhật đồng bộ **3 file hệ thống nội bộ dự án** (`.agent/rules/project-rules.md`, `AGENTS.md`, `docs/ROADMAP.md`).
+   - **Tuyệt đối không xóa hoặc làm hỏng các tính năng đã ổn định từ Ngày 0 và các ngày trước** (5 đảo bay, Sảnh Lobby x2 *Pick Me Up*, Tường thành Tầng 1 thích ứng 4 theme, 4 Tàu Bay độc lập + VFX + thanh chỉnh tốc độ `0.25x–5.0x`, Cửa hàng Demo, Sảnh Gacha 1★–6★ có thanh chỉnh tỉ lệ Admin, Trời mưa & Nhạc nền theo đảo).
+   - Không làm trước tính năng của các ngày sau khi chưa có yêu cầu trực tiếp.
 
 ---
 
-## 3. Cấu Trúc Thư Mục Chuẩn
-
-```text
-├── .agent/rules/project-rules.md   # Quy tắc dự án cho AI Agent
-├── AGENTS.md                       # Tài liệu hiến pháp dự án ở root
-├── docs/ROADMAP.md                 # Lộ trình phát triển 4 Phase
-├── src/
-│   ├── types/                      # Shared TypeScript interfaces
-│   ├── store/                      # Zustand global stores (useWorldStore)
-│   ├── worlds/
-│   │   ├── registry.ts             # Đăng ký danh sách thế giới & nội suy màu trời
-│   │   └── island-meadow/          # Thế giới 1: Đảo Bình Yên
-│   ├── features/
-│   │   └── pets/                   # Types, store, PetPlot 3D (nền móng Phase 3)
-│   ├── services/
-│   │   ├── audio/                  # Web Audio API tổng hợp âm thanh suối & mưa
-│   │   └── multiplayer/            # Interface RoomState, PlayerPresence & MockProvider (max 5)
-│   └── components/
-│       ├── scene/                  # Canvas, CameraRig, Sky/Lighting controller
-│       └── ui/                     # HUD, TimeDock, WorldSelectorModal, InviteModal, Toast
-```
+## 2. Kiến Trúc Dữ Liệu Trung Tâm & Chuẩn JSON (Ready for SaveManager & Tauri)
+1. **Kiểu dữ liệu lõi dùng chung (`src/types/game.ts`):**
+   - Toàn bộ thực thể cốt lõi (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `WalletState`, `InventoryItem`, `HeroEntity`, `GameSaveSnapshot`) được định nghĩa tập trung, strict TypeScript (`strict: true`, **cấm dùng `any` / `as any`**).
+2. **State thuần JSON (100% Serializable) trong `src/store/`:**
+   - Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]` có `instanceId` & `assignedIslandId`) phải được tập trung/đồng bộ qua `src/store/` bằng cấu trúc plain JSON objects/arrays — **TUYỆT ĐỐI không lưu object Three.js, DOM node hay function trong dữ liệu cần lưu**.
+   - Sẵn sàng kết nối `SaveManager` (Ngày 2) và đóng gói game PC qua **Tauri** (Ngày 26–27).
+3. **Khớp nối luồng dữ liệu duy nhất (Single Source of Truth):**
+   - Shop ↔ Gacha dùng chung ví (`gold`, `gems`) & Vé Triệu Hồi.
+   - Gacha ↔ Kho Anh Hùng lưu từng anh hùng kèm `instanceId` duy nhất và `assignedIslandId` (mặc định đảo đang chọn hoặc `island-1`) để spawn 3D lên đảo ở Ngày 5.
+   - Đổi Theme đảo đồng bộ tức thì cảnh quan + Tường thành Tầng 1 + Bến tàu đặc trưng + Nhạc nền theo đảo.
 
 ---
 
-## 4. Quy Chuẩn Git & Kiểm Thử Trước Khi Commit
-- Dùng **Conventional Commits**: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`.
-- Đảm bảo `.gitignore` chặn `node_modules`, `dist`, `.env`, `.DS_Store`.
-- Bắt buộc chạy `npm run build` đạt **0 lỗi TypeScript và 0 lỗi bundler** trước khi commit/push.
+## 3. Chuẩn Chất Lượng Code & Hiệu Năng WebGL
+1. **Module nhỏ gọn:** Ưu tiên giữ mỗi file dưới **250–300 dòng**, tách rõ data/config/types khỏi renderer 3D và UI.
+2. **Tối ưu GPU & Chống rò rỉ bộ nhớ:**
+   - Dùng `InstancedMesh` cho biển mây, tường thành lặp lại, rừng cây, đèn đường, hạt mưa và vệt tàu bay.
+   - Dùng vật liệu `emissive` thay cho nhiều `<pointLight>`; giới hạn `dpr={[1, 2]}`.
+   - Đảm bảo `dispose()` sạch mọi custom `BufferGeometry` / `Material` khi đổi theme đảo hoặc đổi mốc tàu bay.
+   - Khi mở Modal UI (Shop, Gacha, Thế giới, Mời bạn), khóa `OrbitControls` để cuộn/kéo trong modal không làm xoay/zoom camera 3D phía sau.
+3. **Typography tiếng Việt:** Dùng font hỗ trợ tiếng Việt đầy đủ (`Be Vietnam Pro`, `Plus Jakarta Sans`).
+4. **Tuyết tĩnh, không tuyết rơi:** Giữ nguyên mái/tường phủ tuyết tĩnh thanh lịch tại Sảnh Lobby, tuyệt đối không sinh hạt tuyết rơi.
+
+---
+
+## 4. Checklist Nghiệm Thu Trước Khi Commit
+- Chạy `npx tsc --noEmit` và `npm run build` đạt **0 lỗi TypeScript & 0 lỗi build**.
+- Kiểm thử trực quan trên trình duyệt (độ phân giải laptop `1280×720` và rộng `1920×1080`) đạt **0 lỗi console**, không clipping/chồng đè UI hay mesh 3D.
+- Dùng **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`).
+- Không commit `node_modules`, `dist`, `.env`, `.DS_Store`.

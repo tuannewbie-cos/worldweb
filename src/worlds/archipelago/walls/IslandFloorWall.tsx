@@ -72,6 +72,7 @@ const WALL_PALETTES: Record<SmallIslandThemeId, WallPalette> = {
 const SEGMENT_COUNT = 26;
 const GATE_HALF_ANGLE = 0.36;
 const TOWER_ANGLES = [0.74, -0.74, 2.28, -2.28];
+const MEADOW_SLUICE_ANGLE = 1.14;
 
 /**
  * Floor-1 Perimeter Fortification Wall wrapping each Player Island cleanly at r = 14.3,
@@ -86,17 +87,18 @@ export function IslandFloorWall({ themeId, floorLevel, lampStrength }: IslandFlo
   const segArc = (Math.PI * 2 * r) / SEGMENT_COUNT;
   const segLen = segArc * 1.03;
 
-  // Compute all wall segment angles excluding the dock gate opening and corner watchtower footprints
+  // Compute all wall segment angles excluding the dock gate opening and Meadow waterfall sluice
   const wallAngles = useMemo(() => {
     const list: number[] = [];
     for (let i = 0; i < SEGMENT_COUNT; i += 1) {
       const raw = (i / SEGMENT_COUNT) * Math.PI * 2;
       const angle = raw > Math.PI ? raw - Math.PI * 2 : raw;
       if (Math.abs(angle) < GATE_HALF_ANGLE) continue;
+      if (themeId === 'meadow' && Math.abs(angle - MEADOW_SLUICE_ANGLE) < 0.16) continue;
       list.push(angle);
     }
     return list;
-  }, []);
+  }, [themeId]);
 
   // Geometries freshly memoized per theme so InstancedPropGroup can cleanly dispose on theme swap
   const baseGeo = useMemo(
@@ -150,15 +152,18 @@ export function IslandFloorWall({ themeId, floorLevel, lampStrength }: IslandFlo
         rotation: [0, rotY, 0],
       });
 
-      // Add 2 merlons / timber posts per wall bay
-      [-0.85, 0.85].forEach((offset) => {
-        const mx = x + Math.cos(angle) * offset;
-        const mz = z - Math.sin(angle) * offset;
-        const my = palette.isLowWall
-          ? baseY + baseH + 0.35
-          : baseY + baseH + upperH + 0.48;
-        merlons.push({ position: [mx, my, mz], rotation: [0, rotY, 0] });
-      });
+      // Add 2 merlons / timber posts per wall bay (skipping corners occupied by watchtowers)
+      const nearTower = TOWER_ANGLES.some((ta) => Math.abs(angle - ta) < 0.18);
+      if (!nearTower) {
+        [-0.85, 0.85].forEach((offset) => {
+          const mx = x + Math.cos(angle) * offset;
+          const mz = z - Math.sin(angle) * offset;
+          const my = palette.isLowWall
+            ? baseY + baseH + 0.35
+            : baseY + baseH + upperH + 0.48;
+          merlons.push({ position: [mx, my, mz], rotation: [0, rotY, 0] });
+        });
+      }
     });
 
     return { baseItems: base, upperItems: upper, capItems: cap, merlonItems: merlons };
@@ -179,6 +184,29 @@ export function IslandFloorWall({ themeId, floorLevel, lampStrength }: IslandFlo
         items={merlonItems}
         color={palette.isLowWall ? palette.upperWall : palette.trimAccent}
       />
+
+      {/* Graceful Stone Water-Sluice Arch Bridge for Meadow Waterfall Outflow */}
+      {themeId === 'meadow' && (
+        <group
+          position={[
+            Math.sin(MEADOW_SLUICE_ANGLE) * r,
+            baseY,
+            Math.cos(MEADOW_SLUICE_ANGLE) * r,
+          ]}
+          rotation={[0, MEADOW_SLUICE_ANGLE, 0]}
+        >
+          {[-1.65, 1.65].map((px, idx) => (
+            <mesh key={idx} position={[px, 0.85, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.75, 1.7, 1.05]} />
+              <meshStandardMaterial color={palette.baseStone} roughness={0.9} flatShading />
+            </mesh>
+          ))}
+          <mesh position={[0, 1.68, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.1, 0.32, 0.96]} />
+            <meshStandardMaterial color={palette.roofCap} roughness={0.84} flatShading />
+          </mesh>
+        </group>
+      )}
 
       {/* 4 Theme-Matched Corner Watchtowers */}
       {TOWER_ANGLES.map((angle, idx) => {

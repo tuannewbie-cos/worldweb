@@ -1,12 +1,14 @@
+import type { IslandFloorLevel, IslandThemeId, PlayerIslandId } from './game';
+
 export type TimePeriodId = 'morning' | 'noon' | 'evening' | 'night';
 
-export type IslandSlotId = 'island-1' | 'island-2' | 'island-3' | 'island-4';
+export type IslandSlotId = PlayerIslandId;
 
-export type SmallIslandThemeId = 'japanese' | 'roman' | 'hobbit' | 'meadow';
+export type SmallIslandThemeId = IslandThemeId;
 
 export interface IslandProgressMeta {
   ownerLabel: string;
-  floorLevel: number;
+  floorLevel: IslandFloorLevel;
 }
 
 export type CameraPresetId =

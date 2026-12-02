@@ -1,25 +1,28 @@
-# AGENTS.md — WorldWeb Architecture & Workspace Constitution
+# AGENTS.md — WorldWeb Architecture & 30-Day PC Game Constitution
 
-Tài liệu này là chuẩn mực bắt buộc cho mọi phiên làm việc trên **WorldWeb**. Quy tắc chi tiết được lưu đồng bộ tại [`.agent/rules/project-rules.md`](.agent/rules/project-rules.md).
+Tài liệu này là "Hiến pháp" bắt buộc cho mọi phiên làm việc trên **WorldWeb** trong lộ trình 30 ngày tiến tới bản Alpha PC (`v1.0-alpha-pc`). Quy tắc chi tiết được lưu đồng bộ tại [`.agent/rules/project-rules.md`](.agent/rules/project-rules.md).
 
-## 1. Quy Tắc An Toàn Bắt Buộc
-- **Workspace Isolation:** Tuyệt đối chỉ đọc, ghi, sửa, xóa file và chạy lệnh bên trong thư mục gốc dự án hiện tại. Cấm truy cập `../` hay bất kỳ đường dẫn nào ngoài dự án.
+## 1. Quy Tắc An Toàn & Khóa Phạm Vi Bắt Buộc
+- **Workspace Isolation:** Tuyệt đối chỉ đọc, ghi, sửa, xóa file và chạy lệnh bên trong thư mục gốc dự án hiện tại (`worldweb`). Cấm truy cập `../` hay bất kỳ đường dẫn nào ngoài dự án.
 - **Không tác động hệ thống:** Cấm `npm install -g`, `brew`, `sudo`, `git config --global`. Chỉ dùng cấu hình cục bộ (`--local`) và dependencies cục bộ trong `package.json`.
 - **Không phá hủy lịch sử:** Cấm `git push --force`, `git reset --hard` khi chưa được xác nhận rõ ràng.
+- **Khóa phạm vi theo ngày (30-Day Scope Lock):** Mỗi ngày chỉ sửa đúng các module thuộc nhiệm vụ ngày đó + cập nhật 3 file hệ thống nội bộ (`.agent/rules/project-rules.md`, `AGENTS.md`, `docs/ROADMAP.md`). Giữ nguyên toàn bộ tính năng ổn định của Ngày 0 và các ngày trước; không làm vượt tiến độ sang ngày sau.
 
 ## 2. Tech Stack Cố Định
-- **Core:** Vite + React + TypeScript (`strict: true`, tránh `any`).
+- **Core:** Vite + React + TypeScript (`strict: true`, cấm `any` / `as any`).
 - **3D Engine:** Three.js + `@react-three/fiber` + `@react-three/drei`.
 - **State & UI:** Zustand + Tailwind CSS + Lucide React.
-- **Assets & Audio:** Procedural low-poly / paper-craft geometry (`flatShading`) + Web Audio API tổng hợp âm thanh môi trường.
+- **Assets & Audio:** Procedural low-poly / paper-craft geometry (`flatShading`, `InstancedMesh`, `emissive`) + Web Audio API tổng hợp âm thanh môi trường & nhạc nền theo đảo.
+- **Desktop Target (Ngày 26–27):** Tauri PC build.
 
-## 3. Nguyên Tắc Mở Rộng Lâu Dài
-1. **Multi-World Registry (`src/worlds/registry.ts`):** Mỗi thế giới sống độc lập tại `src/worlds/<world-id>/` với cấu hình camera presets, bảng màu bầu trời theo giờ, ánh sáng và thành phần 3D riêng.
-2. **Pets System (`src/features/pets/`):** Tách rõ `PetSlot`, `PetEntity`, `PetStage` và component `PetPlot` để nâng cấp trồng/nuôi Pet ở Phase 3 mà không sửa lõi thế giới.
-3. **Multiplayer Co-op (`src/services/multiplayer/`):** Mọi tính năng phòng chơi tối đa 5 người đi qua interface `MultiplayerProvider`, dễ dàng thay `MockMultiplayerProvider` bằng Supabase Realtime / PartyKit / WebSocket ở Phase 4.
-4. **Module nhỏ gọn:** Giữ mỗi file ưu tiên dưới 250–300 dòng, tách rõ config/registry khỏi renderer/UI.
+## 3. Kiến Trúc Dữ Liệu & Mở Rộng Lâu Dài
+1. **Core Game Types (`src/types/game.ts`):** Định nghĩa kiểu dữ liệu lõi dùng chung (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `WalletState`, `InventoryItem`, `HeroEntity`, `GameSaveSnapshot`).
+2. **Pure-JSON Stores (`src/store/`):** Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]`) có cấu trúc thuần JSON (serializable), không chứa object Three.js hay hàm bên trong dữ liệu cần lưu — sẵn sàng kết nối `SaveManager` ở Ngày 2 và đóng gói Tauri ở Ngày 26–27.
+3. **Multi-World Registry (`src/worlds/registry.ts`):** Mỗi thế giới độc lập tại `src/worlds/<world-id>/`; 4 Đảo Người Chơi mang metadata `ownerLabel` & `floorLevel` sẵn sàng xây chồng tầng.
+4. **Module nhỏ gọn & WebGL sạch:** Giữ mỗi file ưu tiên dưới 250–300 dòng, dùng `InstancedMesh` + `emissive`, giới hạn `dpr={[1, 2]}`, `dispose()` sạch khi đổi theme/mốc tàu, khóa `OrbitControls` khi mở modal.
 
 ## 4. Checklist Trước Khi Commit
-- Kiểm tra `npm run build` pass hoàn toàn (0 lỗi TypeScript & Vite).
-- Dùng Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`).
+- Kiểm tra `npx tsc --noEmit` và `npm run build` pass hoàn toàn (0 lỗi TypeScript & Vite).
+- Kiểm tra trực quan trên trình duyệt đạt **0 lỗi console**.
+- Cập nhật tiến độ tại `docs/ROADMAP.md` và dùng Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`).
 - Không commit `node_modules`, `dist`, `.env`, `.DS_Store`.

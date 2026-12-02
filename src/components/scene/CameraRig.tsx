@@ -17,6 +17,13 @@ export function CameraRig() {
   const cameraRequestId = useWorldStore((s) => s.cameraRequestId);
   const isAutoOrbit = useWorldStore((s) => s.isAutoOrbit);
   const isPlayingCycle = useWorldStore((s) => s.isPlayingCycle);
+  const isAnyModalOpen = useWorldStore(
+    (s) =>
+      s.isWorldModalOpen ||
+      s.isInviteModalOpen ||
+      s.isShopModalOpen ||
+      s.isGachaModalOpen,
+  );
   const advanceTimeHours = useWorldStore((s) => s.advanceTimeHours);
 
   const selectedShipId = useAirshipStore((s) => s.selectedShipId);
@@ -114,6 +121,7 @@ export function CameraRig() {
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      enabled={!isAnyModalOpen}
       enableDamping
       dampingFactor={0.06}
       enablePan={false}
@@ -121,7 +129,7 @@ export function CameraRig() {
       maxDistance={world.cameraLimits.maxDistance}
       minPolarAngle={0.16}
       maxPolarAngle={isFollowAirship ? Math.PI * 0.58 : Math.PI * 0.48}
-      autoRotate={isAutoOrbit}
+      autoRotate={isAutoOrbit && !isAnyModalOpen}
       autoRotateSpeed={0.5}
       onStart={() => {
         isTransitioningRef.current = false;

@@ -30,8 +30,7 @@ export function ShopModal() {
   const setGachaModalOpen = useWorldStore((s) => s.setGachaModalOpen);
   const showToast = useWorldStore((s) => s.showToast);
 
-  const gold = useEconomyStore((s) => s.gold);
-  const gems = useEconomyStore((s) => s.gems);
+  const wallet = useEconomyStore((s) => s.wallet);
   const inventory = useEconomyStore((s) => s.inventory);
   const buyItem = useEconomyStore((s) => s.buyItem);
   const addDevCurrency = useEconomyStore((s) => s.addDevCurrency);
@@ -41,8 +40,10 @@ export function ShopModal() {
 
   if (!isOpen) return null;
 
-  const inventoryEntries = Object.entries(inventory).filter(([, qty]) => qty > 0);
-  const totalBagCount = inventoryEntries.reduce((sum, [, qty]) => sum + qty, 0);
+  const inventoryEntries = inventory.filter((entry) => entry.quantity > 0);
+  const totalBagCount = inventoryEntries.reduce((sum, entry) => sum + entry.quantity, 0);
+  const getOwnedCount = (id: string) =>
+    inventoryEntries.find((entry) => entry.itemId === id)?.quantity ?? 0;
 
   const handleBuy = (itemId: string) => {
     const res = buyItem(itemId);
@@ -56,6 +57,8 @@ export function ShopModal() {
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-[#2A2118]/55 p-3 backdrop-blur-sm sm:p-5"
       onClick={() => setShopModalOpen(false)}
+      onWheel={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
     >
       <div
         className="paper-card flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-2 border-[#C9A66B]/85"
@@ -100,12 +103,12 @@ export function ShopModal() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 rounded-full border border-[#E5C57B] bg-[#FFF8E3] px-3 py-1 text-xs font-bold text-[#7A5212]">
               <Coins className="h-3.5 w-3.5 text-[#D99B26]" />
-              <span className="tabular-nums">{gold.toLocaleString('vi-VN')}</span>
+              <span className="tabular-nums">{wallet.gold.toLocaleString('vi-VN')}</span>
               <span className="font-medium text-[#9A7435]">Vàng</span>
             </div>
             <div className="flex items-center gap-1.5 rounded-full border border-[#B9A4F2] bg-[#F5F0FF] px-3 py-1 text-xs font-bold text-[#523494]">
               <Gem className="h-3.5 w-3.5 text-[#8B5CF6]" />
-              <span className="tabular-nums">{gems.toLocaleString('vi-VN')}</span>
+              <span className="tabular-nums">{wallet.gems.toLocaleString('vi-VN')}</span>
               <span className="font-medium text-[#7656BD]">Tinh Thể</span>
             </div>
           </div>
@@ -173,9 +176,11 @@ export function ShopModal() {
           {activeTab === 'shop' ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {SHOP_ITEMS.map((item) => {
-                const owned = inventory[item.grantItemId ?? item.id] ?? 0;
+                const owned = getOwnedCount(item.grantItemId ?? item.id);
                 const canAfford =
-                  item.currency === 'gold' ? gold >= item.price : gems >= item.price;
+                  item.currency === 'gold'
+                    ? wallet.gold >= item.price
+                    : wallet.gems >= item.price;
 
                 return (
                   <div
@@ -259,7 +264,7 @@ export function ShopModal() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {inventoryEntries.map(([itemId, qty]) => {
+              {inventoryEntries.map(({ itemId, quantity }) => {
                 const meta = getShopItemById(itemId);
                 return (
                   <div
@@ -284,7 +289,7 @@ export function ShopModal() {
                     </div>
 
                     <span className="rounded-full bg-[#4A3A2B] px-3 py-1 text-xs font-bold tabular-nums text-[#FFE59E]">
-                      x{qty}
+                      x{quantity}
                     </span>
                   </div>
                 );

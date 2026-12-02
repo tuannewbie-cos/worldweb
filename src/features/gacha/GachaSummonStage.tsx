@@ -58,6 +58,8 @@ export function GachaSummonStage({
 
   return (
     <div
+      onWheel={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden p-4 transition-colors duration-300 ${
         phase === 'animating' && peak === 6
           ? 'bg-[#090512]/96'

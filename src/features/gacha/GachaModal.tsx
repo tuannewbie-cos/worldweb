@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   BookOpen,
   Gem,
+  MapPin,
   PlusCircle,
   ShoppingBag,
   Sparkles,
@@ -9,6 +10,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
+import type { PlayerIslandId } from '@/types/game';
 import { useWorldStore } from '@/store/useWorldStore';
 import { useEconomyStore } from '@/features/shop/useEconomyStore';
 import { HERO_POOL, RARITY_META } from './heroPool';
@@ -17,18 +19,31 @@ import { AdminRatePanel } from './AdminRatePanel';
 import { GachaSummonStage } from './GachaSummonStage';
 import { type GachaRollOutcome, useGachaStore } from './useGachaStore';
 
+function resolveDefaultAssignIsland(preset: string): PlayerIslandId {
+  if (
+    preset === 'island-1' ||
+    preset === 'island-2' ||
+    preset === 'island-3' ||
+    preset === 'island-4'
+  ) {
+    return preset;
+  }
+  return 'island-1';
+}
+
 export function GachaModal() {
   const isOpen = useWorldStore((s) => s.isGachaModalOpen);
+  const activeCameraPreset = useWorldStore((s) => s.activeCameraPreset);
   const setGachaModalOpen = useWorldStore((s) => s.setGachaModalOpen);
   const setShopModalOpen = useWorldStore((s) => s.setShopModalOpen);
   const showToast = useWorldStore((s) => s.showToast);
 
-  const gems = useEconomyStore((s) => s.gems);
+  const wallet = useEconomyStore((s) => s.wallet);
   const inventory = useEconomyStore((s) => s.inventory);
   const spendForGacha = useEconomyStore((s) => s.spendForGacha);
   const addDevCurrency = useEconomyStore((s) => s.addDevCurrency);
 
-  const roster = useGachaStore((s) => s.roster);
+  const heroes = useGachaStore((s) => s.heroes);
   const totalPulls = useGachaStore((s) => s.totalPulls);
   const rollHeroes = useGachaStore((s) => s.rollHeroes);
 
@@ -36,12 +51,33 @@ export function GachaModal() {
   const [activeOutcome, setActiveOutcome] = useState<GachaRollOutcome | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Aggregate unique hero instances by templateId for the Codex / Roster view
+  const ownedSummary = useMemo(() => {
+    const map = new Map<string, { count: number; assignedIslandId: PlayerIslandId }>();
+    heroes.forEach((entity) => {
+      const prev = map.get(entity.templateId);
+      if (!prev) {
+        map.set(entity.templateId, { count: 1, assignedIslandId: entity.assignedIslandId });
+      } else {
+        map.set(entity.templateId, {
+          count: prev.count + 1,
+          assignedIslandId: entity.assignedIslandId,
+        });
+      }
+    });
+    return map;
+  }, [heroes]);
+
   if (!isOpen) return null;
 
-  const premTickets = inventory['summon-ticket-premium'] ?? 0;
-  const normTickets = inventory['summon-ticket-normal'] ?? 0;
+  const premTickets =
+    inventory.find((i) => i.itemId === 'summon-ticket-premium')?.quantity ?? 0;
+  const normTickets =
+    inventory.find((i) => i.itemId === 'summon-ticket-normal')?.quantity ?? 0;
   const totalTickets = premTickets + normTickets;
-  const ownedCount = Object.keys(roster).length;
+  const ownedTemplateCount = ownedSummary.size;
+  const targetIslandId = resolveDefaultAssignIsland(activeCameraPreset);
+  const targetIslandLabel = `Đảo ${targetIslandId.replace('island-', '')}`;
 
   const handleSummon = (count: 1 | 10) => {
     const payment = spendForGacha(count);
@@ -51,7 +87,7 @@ export function GachaModal() {
       return;
     }
     setNotice(null);
-    const outcome = rollHeroes(count);
+    const outcome = rollHeroes(count, targetIslandId);
     setActiveOutcome(outcome);
   };
 
@@ -60,6 +96,8 @@ export function GachaModal() {
       <div
         className="fixed inset-0 z-40 flex items-center justify-center bg-[#181226]/65 p-3 backdrop-blur-sm sm:p-5"
         onClick={() => setGachaModalOpen(false)}
+        onWheel={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
       >
         <div
           className="paper-card flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border-2 border-[#B69CE8]/80"
@@ -128,7 +166,7 @@ export function GachaModal() {
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   <span>
-                    Kho Anh Hùng ({ownedCount}/{HERO_POOL.length})
+                    Kho Anh Hùng ({ownedTemplateCount}/{HERO_POOL.length} · {heroes.length} thẻ)
                   </span>
                 </button>
               </div>
@@ -145,7 +183,7 @@ export function GachaModal() {
               </div>
               <div className="flex items-center gap-1 rounded-full border border-[#B9A4F2] bg-[#F5F0FF] px-2.5 py-1 text-xs font-bold text-[#523494]">
                 <Gem className="h-3.5 w-3.5 text-[#8B5CF6]" />
-                <span className="tabular-nums">{gems.toLocaleString('vi-VN')}</span>
+                <span className="tabular-nums">{wallet.gems.toLocaleString('vi-VN')}</span>
               </div>
               <button
                 type="button"
@@ -168,12 +206,13 @@ export function GachaModal() {
                 {/* Left Column: Summon Altar Banner + Pull x1 / x10 Buttons */}
                 <div className="flex flex-col justify-between rounded-3xl border border-[#3E2E5E] bg-gradient-to-br from-[#1C142B] via-[#2B1D45] to-[#1A1833] p-5 text-white shadow-lg">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="rounded-full bg-[#F43F5E]/25 px-3 py-1 text-[10px] font-bold text-[#FDA4AF]">
                         Banner Vĩnh Cửu · 22 Anh Hùng (1★ → 6★)
                       </span>
-                      <span className="text-[11px] font-medium text-[#C4B5FD]">
-                        160 Tinh Thể / lượt (Ưu tiên Vé)
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#D8CCF2]">
+                        <MapPin className="h-3 w-3 text-[#7CF4FF]" />
+                        <span>Gán về: {targetIslandLabel}</span>
                       </span>
                     </div>
 
@@ -248,12 +287,12 @@ export function GachaModal() {
                 <AdminRatePanel />
               </div>
             ) : (
-              /* ROSTER TAB (All 22 Demo Heroes sorted 6★ -> 1★) */
+              /* ROSTER TAB (All 22 Demo Heroes sorted 6★ -> 1★ with assigned island badge) */
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {[...HERO_POOL]
                   .sort((a, b) => b.stars - a.stars)
                   .map((hero) => {
-                    const owned = roster[hero.id];
+                    const owned = ownedSummary.get(hero.id);
                     const meta = RARITY_META[hero.stars];
 
                     return (
@@ -293,19 +332,35 @@ export function GachaModal() {
                             <div className="truncate text-[10px] font-medium text-[#7A6A59]">
                               {hero.title}
                             </div>
-                            <span
-                              className="mt-1 inline-block rounded-full px-2 py-0.5 text-[9px] font-bold text-white"
-                              style={{ backgroundColor: meta.color }}
-                            >
-                              {hero.role}
-                            </span>
+                            <div className="mt-1 flex flex-wrap items-center gap-1">
+                              <span
+                                className="inline-block rounded-full px-2 py-0.5 text-[9px] font-bold text-white"
+                                style={{ backgroundColor: meta.color }}
+                              >
+                                {hero.role}
+                              </span>
+                              {owned && (
+                                <span className="rounded-full bg-[#EAE2D2] px-1.5 py-0.5 text-[9px] font-semibold text-[#5B4938]">
+                                  Đảo {owned.assignedIslandId.replace('island-', '')}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 
                         <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-[#EFE7D6] px-1.5 py-1 text-center text-[9px] font-bold text-[#4E3F31]">
-                          <span>ATK {hero.stats.atk}</span>
-                          <span>HP {hero.stats.hp}</span>
-                          <span>DEF {hero.stats.def}</span>
+                          <div className="flex flex-col leading-tight">
+                            <span className="text-[8px] font-semibold text-[#8A7967]">ATK</span>
+                            <span className="tabular-nums">{hero.stats.atk}</span>
+                          </div>
+                          <div className="flex flex-col leading-tight">
+                            <span className="text-[8px] font-semibold text-[#8A7967]">HP</span>
+                            <span className="tabular-nums">{hero.stats.hp}</span>
+                          </div>
+                          <div className="flex flex-col leading-tight">
+                            <span className="text-[8px] font-semibold text-[#8A7967]">DEF</span>
+                            <span className="tabular-nums">{hero.stats.def}</span>
+                          </div>
                         </div>
                       </div>
                     );

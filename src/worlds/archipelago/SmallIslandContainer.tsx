@@ -136,7 +136,7 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
 
       {/* Clickable Island Theme Signpost beside Airship Dock Gate */}
       <group
-        position={[-5.4, 1.45, 12.1]}
+        position={[-6.5, 1.45, 11.1]}
         rotation={[0, 0.35, 0]}
         onClick={handleOpenThemePicker}
         onPointerOver={(e) => {

@@ -45,8 +45,8 @@ export function AirshipControlBar() {
       : `Đang đậu tại ${AIRSHIP_DOCK_LABELS[activeShip.flight.dockId]}`;
 
   return (
-    <aside className="pointer-events-none fixed bottom-44 left-3.5 z-20 max-h-[calc(100dvh-20rem)] w-[calc(100vw-1.75rem)] max-w-[348px] sm:top-36 sm:bottom-auto sm:left-5 sm:max-h-[calc(100dvh-16rem)]">
-      <div className="paper-card pointer-events-auto flex max-h-[calc(100dvh-20rem)] flex-col overflow-y-auto rounded-2xl p-3 sm:max-h-[calc(100dvh-16rem)]">
+    <aside className="pointer-events-none fixed bottom-44 left-3.5 z-20 max-h-[calc(100dvh-20rem)] w-[calc(100vw-1.75rem)] max-w-[348px] sm:top-36 sm:bottom-auto sm:left-5 sm:max-h-[calc(100dvh-19.5rem)]">
+      <div className="paper-card pointer-events-auto flex max-h-[calc(100dvh-20rem)] flex-col overflow-y-auto rounded-2xl p-3 sm:max-h-[calc(100dvh-19.5rem)]">
         {/* Header: Active Ship + Follow Camera & Collapse */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

@@ -1,12 +1,12 @@
-import type { IslandSlotId } from '@/types/world';
+import type { AirshipTierId, PlayerIslandId } from '@/types/game';
 
-export type AirshipTierId = 1 | 2 | 3;
+export type { AirshipTierId };
 
-export type AirshipId = IslandSlotId;
+export type AirshipId = PlayerIslandId;
 
 export type LobbyGateId = 'lobby-1' | 'lobby-2' | 'lobby-3' | 'lobby-4';
 
-export type AirshipDockId = LobbyGateId | IslandSlotId;
+export type AirshipDockId = LobbyGateId | PlayerIslandId;
 
 export type AirshipUnlockMode = 'preview' | 'daily';
 
@@ -43,7 +43,7 @@ export type AirshipFlightState =
 
 export interface AirshipUnitState {
   id: AirshipId;
-  homeIslandId: IslandSlotId;
+  homeIslandId: PlayerIslandId;
   label: string;
   accentColor: string;
   tier: AirshipTierId;

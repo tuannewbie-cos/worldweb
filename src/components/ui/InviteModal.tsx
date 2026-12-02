@@ -40,6 +40,8 @@ export function InviteModal() {
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-[#2E241B]/35 p-4 backdrop-blur-[3px]"
       onClick={() => setInviteModalOpen(false)}
+      onWheel={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
     >
       <div
         className="paper-card w-full max-w-md rounded-3xl p-5 sm:p-6"

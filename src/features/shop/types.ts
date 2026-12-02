@@ -1,3 +1,7 @@
+import type { InventoryItem, WalletState } from '@/types/game';
+
+export type { InventoryItem, WalletState };
+
 export type CurrencyType = 'gold' | 'gems';
 
 export type ShopItemCategory = 'ticket' | 'upgrade' | 'consumable' | 'gear';
@@ -15,5 +19,3 @@ export interface ShopItem {
   accentColor: string;
   description: string;
 }
-
-export type InventoryMap = Record<string, number>;

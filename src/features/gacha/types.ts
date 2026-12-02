@@ -1,16 +1,10 @@
-export type RarityStar = 1 | 2 | 3 | 4 | 5 | 6;
+import type { HeroEntity, HeroRole, HeroStats, RarityStar } from '@/types/game';
 
-export type HeroRole = 'Chiến binh' | 'Pháp sư' | 'Cung thủ' | 'Hỗ trợ' | 'Đỡ đòn';
+export type { HeroEntity, HeroRole, HeroStats, RarityStar };
 
 export type AdminRatePresetId = 'hardcore' | 'balanced' | 'test6';
 
 export type RarityWeights = Record<RarityStar, number>;
-
-export interface HeroStats {
-  atk: number;
-  hp: number;
-  def: number;
-}
 
 export interface GachaHero {
   id: string;
@@ -22,12 +16,6 @@ export interface GachaHero {
   description: string;
   primaryColor: string;
   secondaryColor: string;
-}
-
-export interface RosterEntry {
-  heroId: string;
-  count: number;
-  firstPulledAt: number;
 }
 
 export interface RarityStyleMeta {

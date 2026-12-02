@@ -161,14 +161,14 @@ export function MeadowTheme({ lampStrength }: MeadowThemeProps) {
           <cylinderGeometry args={[4.1, 4.2, 0.14, 14]} />
           <meshStandardMaterial color="#58B3C4" roughness={0.25} flatShading />
         </mesh>
-        {/* Outflow spill channel to island rim */}
-        <mesh position={[3.8, 0, 5.2]} rotation={[0, 0.62, 0]} receiveShadow>
-          <boxGeometry args={[2.5, 0.14, 4.4]} />
+        {/* Outflow spill channel routed cleanly through Floor-1 Wall Sluice to cliff edge */}
+        <mesh position={[6.1, 0, 2.75]} rotation={[0, 1.14, 0]} receiveShadow>
+          <boxGeometry args={[2.35, 0.14, 7.6]} />
           <meshStandardMaterial color="#67C0D0" roughness={0.24} flatShading />
         </mesh>
 
-        {/* 2-Tier Cascading Waterfall dropping off the island cliff */}
-        <group position={[5.6, -0.05, 7.2]} rotation={[0, 0.62, 0]}>
+        {/* 2-Tier Cascading Waterfall dropping cleanly off the expanded r=15.4 island cliff */}
+        <group position={[10.55, -0.05, 4.3]} rotation={[0, 1.14, 0]}>
           {/* Tier 1 cascade */}
           <mesh position={[0, -1.6, 0.35]}>
             <boxGeometry args={[2.35, 3.2, 0.45]} />
@@ -243,7 +243,7 @@ export function MeadowTheme({ lampStrength }: MeadowThemeProps) {
       </group>
 
       {/* WOODEN WATERFALL GAZEBO (Chòi Nghỉ Gỗ Ngắm Thác) */}
-      <group position={[8.6, Y, 3.6]} rotation={[0, -0.6, 0]}>
+      <group position={[7.4, Y, 7.4]} rotation={[0, -0.95, 0]}>
         <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[2.1, 2.25, 0.44, 6]} />
           <meshStandardMaterial color="#B58355" roughness={0.86} flatShading />
