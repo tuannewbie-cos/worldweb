@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useWorldStore } from '@/store/useWorldStore';
 import { useEconomyStore } from '@/features/shop/useEconomyStore';
-import { useGachaStore } from '@/features/gacha/useGachaStore';
+import { useHeroStore } from '@/features/heroes/store/useHeroStore';
 import {
   exportSaveToFile,
   importSaveFromFile,
@@ -46,8 +46,8 @@ export function SaveManagerModal() {
 
   const wallet = useEconomyStore((s) => s.wallet);
   const inventory = useEconomyStore((s) => s.inventory);
-  const heroes = useGachaStore((s) => s.heroes);
-  const totalPulls = useGachaStore((s) => s.totalPulls);
+  const heroes = useHeroStore((s) => s.heroes);
+  const revealedCount = heroes.filter((h) => h.talentRevealed).length;
 
   const [status, setStatus] = useState<SaveStatusSnapshot>(() => saveManager.getStatus());
   const [confirmReset, setConfirmReset] = useState(false);
@@ -102,7 +102,7 @@ export function SaveManagerModal() {
         });
         showToast(
           'Nhập file Save thành công',
-          `Đã khôi phục ${result.data.gacha.heroes.length} anh hùng và toàn bộ quần đảo.`,
+          `Đã khôi phục ${result.data.heroes.roster.length} anh hùng và toàn bộ quần đảo.`,
         );
       } else {
         setFeedback({ type: 'error', message: result.error });
@@ -186,7 +186,7 @@ export function SaveManagerModal() {
               icon={<Sparkles className="h-3.5 w-3.5 text-[#A562D8]" />}
               label="Anh hùng"
               value={`${heroes.length}`}
-              sub={`${totalPulls} lượt quay`}
+              sub={`${revealedCount} đã giám định`}
             />
             <SummaryTile
               icon={<Coins className="h-3.5 w-3.5 text-[#C7852B]" />}
@@ -316,8 +316,8 @@ export function SaveManagerModal() {
         )}
 
         <p className="mt-4 text-[11px] leading-relaxed text-[#857463]">
-          Dữ liệu tự động lưu thông minh (debounce) mỗi khi bạn đổi đảo, tàu bay, mua vật phẩm hoặc
-          triệu hồi anh hùng, và lưu bổ sung trước khi tải lại trang.
+          Dữ liệu tự động lưu thông minh (debounce) mỗi khi bạn đổi đảo, tàu bay, mua vật phẩm,
+          giám định/thăng sao hoặc dán ảnh Anh Hùng, và lưu bổ sung trước khi tải lại trang.
         </p>
       </div>
     </div>

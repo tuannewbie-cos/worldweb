@@ -1,7 +1,7 @@
 import { useWorldStore } from '@/store/useWorldStore';
 import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
 import { useEconomyStore } from '@/features/shop/useEconomyStore';
-import { useGachaStore } from '@/features/gacha/useGachaStore';
+import { toPersistedHeroEntries, useHeroStore } from '@/features/heroes/store/useHeroStore';
 import {
   CURRENT_SAVE_VERSION,
   PLAYER_ISLAND_IDS,
@@ -59,14 +59,11 @@ class SaveManager {
     }
   }
 
-  /**
-   * Collects pure-JSON state from all stores; mid-flight ships safely dock at destination.
-   */
   collectSnapshot(): WorldWebSaveData {
     const world = useWorldStore.getState();
     const airship = useAirshipStore.getState();
     const economy = useEconomyStore.getState();
-    const gacha = useGachaStore.getState();
+    const heroState = useHeroStore.getState();
 
     const ships: WorldWebSaveData['airships']['ships'] = {
       'island-1': { tier: 3, dockId: 'island-1' },
@@ -106,14 +103,9 @@ class SaveManager {
         wallet: { ...economy.wallet },
         inventory: economy.inventory.map((item) => ({ ...item })),
       },
-      gacha: {
-        heroes: gacha.heroes.map((h) => ({ ...h, stats: { ...h.stats } })),
-        totalPulls: gacha.totalPulls,
-        recentPullHistory: gacha.pullHistory.map((e) => ({ ...e, heroIds: [...e.heroIds] })),
-        adminRates: {
-          weights: { ...gacha.weights },
-          activePreset: gacha.activePreset,
-        },
+      heroes: {
+        roster: toPersistedHeroEntries(heroState.heroes),
+        selectedHeroId: heroState.selectedHeroId,
       },
       audio: {
         isMusicEnabled: world.isMusicEnabled,
@@ -139,13 +131,7 @@ class SaveManager {
       });
       useAirshipStore.getState().hydrateAirships(data.airships);
       useEconomyStore.getState().hydrateEconomy(data.economy.wallet, data.economy.inventory);
-      useGachaStore.getState().hydrateGacha({
-        heroes: data.gacha.heroes,
-        totalPulls: data.gacha.totalPulls,
-        pullHistory: data.gacha.recentPullHistory,
-        weights: data.gacha.adminRates.weights,
-        activePreset: data.gacha.adminRates.activePreset,
-      });
+      useHeroStore.getState().hydrateHeroes(data.heroes.roster, data.heroes.selectedHeroId);
     } finally {
       this.isHydrating = false;
     }
@@ -219,9 +205,19 @@ class SaveManager {
   private applyRawPayload(rawString: string | null): void {
     if (!rawString) return;
     try {
-      const result = validateAndMigrateSave(JSON.parse(rawString));
+      const parsed: unknown = JSON.parse(rawString);
+      const result = validateAndMigrateSave(parsed);
       if (result.ok) {
         this.hydrateStores(result.data);
+        // If upgraded from v1 -> v2, persist migrated v2 format cleanly
+        const wasOlder =
+          typeof parsed === 'object' &&
+          parsed !== null &&
+          'saveVersion' in parsed &&
+          (parsed as { saveVersion?: unknown }).saveVersion !== CURRENT_SAVE_VERSION;
+        if (wasOlder) {
+          void this.adapter.saveRaw(JSON.stringify(result.data));
+        }
         this.updateStatus({
           saveVersion: result.data.saveVersion,
           lastSavedAt: result.data.savedAt,
@@ -261,19 +257,13 @@ class SaveManager {
     const unsubEconomy = useEconomyStore.subscribe((n, p) => {
       if (n.wallet !== p.wallet || n.inventory !== p.inventory) this.scheduleAutoSave();
     });
-    const unsubGacha = useGachaStore.subscribe((n, p) => {
-      if (
-        n.heroes !== p.heroes ||
-        n.totalPulls !== p.totalPulls ||
-        n.pullHistory !== p.pullHistory ||
-        n.weights !== p.weights ||
-        n.activePreset !== p.activePreset
-      ) {
+    const unsubHeroes = useHeroStore.subscribe((n, p) => {
+      if (n.heroes !== p.heroes || n.selectedHeroId !== p.selectedHeroId) {
         this.scheduleAutoSave();
       }
     });
 
-    this.unsubscribers.push(unsubWorld, unsubAirship, unsubEconomy, unsubGacha);
+    this.unsubscribers.push(unsubWorld, unsubAirship, unsubEconomy, unsubHeroes);
 
     if (typeof window !== 'undefined') {
       const flush = () => {

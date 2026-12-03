@@ -8,7 +8,6 @@ import {
   ShoppingBag,
   Sparkles,
   Sword,
-  Ticket,
   Wrench,
   X,
 } from 'lucide-react';
@@ -18,7 +17,7 @@ import { SHOP_ITEMS, getShopItemById } from './shopItems';
 import type { ShopItemCategory } from './types';
 
 function ItemCategoryIcon({ category }: { category: ShopItemCategory }) {
-  if (category === 'ticket') return <Ticket className="h-4 w-4" />;
+  if (category === 'hero') return <Sparkles className="h-4 w-4" />;
   if (category === 'upgrade') return <Wrench className="h-4 w-4" />;
   if (category === 'gear') return <Sword className="h-4 w-4" />;
   return <Shield className="h-4 w-4" />;
@@ -27,7 +26,7 @@ function ItemCategoryIcon({ category }: { category: ShopItemCategory }) {
 export function ShopModal() {
   const isOpen = useWorldStore((s) => s.isShopModalOpen);
   const setShopModalOpen = useWorldStore((s) => s.setShopModalOpen);
-  const setGachaModalOpen = useWorldStore((s) => s.setGachaModalOpen);
+  const setHeroHallModalOpen = useWorldStore((s) => s.setHeroHallModalOpen);
   const showToast = useWorldStore((s) => s.showToast);
 
   const wallet = useEconomyStore((s) => s.wallet);
@@ -81,11 +80,11 @@ export function ShopModal() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setGachaModalOpen(true)}
+              onClick={() => setHeroHallModalOpen(true)}
               className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[#9B6BFF]/40 bg-[#4A3A6E] px-3 py-1.5 text-xs font-semibold text-[#F4EEFF] transition hover:bg-[#3A2C59]"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Sang Sảnh Gacha</span>
+              <span>Sang Đại Sảnh Anh Hùng</span>
             </button>
             <button
               type="button"

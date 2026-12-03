@@ -10,21 +10,21 @@ Mọi AI assistant và thành viên phát triển dự án **WorldWeb** BẮT BU
    - Cấm tuyệt đối tác động ra ngoài dự án: cấm `../`, Desktop, Documents, `~`, `npm install -g`, `brew`, `sudo`, `git config --global`, `git push --force`, `git reset --hard`.
 2. **Khóa phạm vi theo từng ngày trong Lộ trình 30 Ngày:**
    - Mỗi ngày trong lộ trình 30 ngày **chỉ được sửa đúng các module thuộc nhiệm vụ ngày đó** và cập nhật đồng bộ **3 file hệ thống nội bộ dự án** (`.agent/rules/project-rules.md`, `AGENTS.md`, `docs/ROADMAP.md`).
-   - **Tuyệt đối không xóa hoặc làm hỏng các tính năng đã ổn định từ Ngày 0 và các ngày trước** (5 đảo bay, Sảnh Lobby x2 *Pick Me Up*, Tường thành Tầng 1 thích ứng 4 theme, 4 Tàu Bay độc lập + VFX + thanh chỉnh tốc độ `0.25x–5.0x`, Cửa hàng Demo, Sảnh Gacha 1★–6★ có thanh chỉnh tỉ lệ Admin, Trời mưa & Nhạc nền theo đảo).
+   - **Tuyệt đối không xóa hoặc làm hỏng các tính năng đã ổn định từ các mốc trước** (5 đảo bay, Sảnh Lobby x2 *Pick Me Up* gồm Đại Sảnh Chủ Nhân + Cửa Hàng + Đại Sảnh Anh Hùng `HeroHall`, Tường thành Tầng 1 thích ứng 4 theme, 4 Tàu Bay độc lập + VFX + thanh chỉnh tốc độ `0.25x–5.0x`, Hệ thống 19 Anh Hùng nguyên tác *Pick Me Up* kèm khung thẻ Eolka + Giám định/Thăng Sao + năng lực Glitch của Yulnet Sid + Model 3D trên đảo, `SaveManager` v2, Trời mưa & Nhạc nền theo đảo).
    - Không làm trước tính năng của các ngày sau khi chưa có yêu cầu trực tiếp.
 
 ---
 
 ## 2. Kiến Trúc Dữ Liệu Trung Tâm & Chuẩn JSON (Ready for SaveManager & Tauri)
 1. **Kiểu dữ liệu lõi dùng chung (`src/types/game.ts`):**
-   - Toàn bộ thực thể cốt lõi (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `WalletState`, `InventoryItem`, `HeroEntity`, `GameSaveSnapshot`) được định nghĩa tập trung, strict TypeScript (`strict: true`, **cấm dùng `any` / `as any`**).
-2. **State thuần JSON (100% Serializable) & Lưu trữ tập trung (`SaveManager`):**
-   - Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]` có `instanceId` & `assignedIslandId`, Lịch sử/tỉ lệ Gacha, Âm thanh) phải dùng cấu trúc plain JSON objects/arrays — **TUYỆT ĐỐI không lưu object Three.js, DOM node hay function trong dữ liệu cần lưu**.
-   - **Cấm gọi `localStorage` phân tán trong các Zustand store:** Toàn bộ đọc/ghi lưu trữ đi qua một đầu mối duy nhất là `src/services/save/` (`SaveManager` + `ISaveStorageAdapter`, key duy nhất `worldweb_save_data`, `saveVersion = 1`) để đảm bảo đồng bộ dữ liệu, tương thích ngược qua `validateAndMigrateSave`, và sẵn sàng gắn `TauriFileStorageAdapter` ở Ngày 26–27.
+   - Toàn bộ thực thể cốt lõi (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `RarityStar`, `HeroRole`, `HeroElement`, `TalentRank`, `HeroStats`, `WalletState`, `InventoryItem`, `HeroPersistedEntry`) được định nghĩa tập trung, strict TypeScript (`strict: true`, **cấm dùng `any` / `as any`**).
+2. **State thuần JSON (100% Serializable) & Lưu trữ tập trung (`SaveManager` v2):**
+   - Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho 19 Anh Hùng nguyên tác `HeroPersistedEntry[]` có `currentStar`, `talentRevealed`, `portraitUrl`, `assignedIslandId`, `showOnIsland`, Âm thanh) phải dùng cấu trúc plain JSON objects/arrays — **TUYỆT ĐỐI không lưu object Three.js, DOM node hay function trong dữ liệu cần lưu**.
+   - **Cấm gọi `localStorage` phân tán trong các Zustand store:** Toàn bộ đọc/ghi lưu trữ đi qua một đầu mối duy nhất là `src/services/save/` (`SaveManager` + `ISaveStorageAdapter`, key duy nhất `worldweb_save_data`, `saveVersion = 2` kèm migration `v1 → v2` an toàn), sẵn sàng gắn `TauriFileStorageAdapter` ở Ngày 26–27.
 3. **Khớp nối luồng dữ liệu duy nhất (Single Source of Truth):**
-   - Shop ↔ Gacha dùng chung ví (`gold`, `gems`) & Vé Triệu Hồi.
-   - Gacha ↔ Kho Anh Hùng lưu từng anh hùng kèm `instanceId` duy nhất và `assignedIslandId` (mặc định đảo đang chọn hoặc `island-1`) để spawn 3D lên đảo ở Ngày 5.
-   - Đổi Theme đảo đồng bộ tức thì cảnh quan + Tường thành Tầng 1 + Bến tàu đặc trưng + Nhạc nền theo đảo.
+   - **Đã gỡ bỏ hoàn toàn Gacha Demo cũ:** Sử dụng hệ thống **19 Anh Hùng chuẩn nguyên tác *Pick Me Up*** (`src/features/heroes/`) với cơ chế **Giám định Thiên Phú (`D/C/B/A/S/EX`)** & **Thăng Sao theo trần Thiên Phú**, thẻ bài chuẩn phong cách Eolka hỗ trợ dán ảnh Wiki (`referrerPolicy="no-referrer"` + fallback SVG), và năng lực **Glitch Đảo/Tàu Bay của Yulnet Sid**.
+   - Shop ↔ Đại Sảnh Anh Hùng (`HeroHall`) dùng chung ví (`gold`, `gems`) và vật phẩm (`Đá Giám Định Thiên Phú`, `Tinh Hoa Thăng Sao`).
+   - Đổi Theme đảo đồng bộ tức thì cảnh quan + Tường thành Tầng 1 + Bến tàu đặc trưng + Nhạc nền theo đảo; Model 3D nguyên mẫu trong `src/features/heroes/models/` tách biệt khỏi logic game để sẵn sàng thay `.glb`.
 
 ---
 
@@ -34,7 +34,7 @@ Mọi AI assistant và thành viên phát triển dự án **WorldWeb** BẮT BU
    - Dùng `InstancedMesh` cho biển mây, tường thành lặp lại, rừng cây, đèn đường, hạt mưa và vệt tàu bay.
    - Dùng vật liệu `emissive` thay cho nhiều `<pointLight>`; giới hạn `dpr={[1, 2]}`.
    - Đảm bảo `dispose()` sạch mọi custom `BufferGeometry` / `Material` khi đổi theme đảo hoặc đổi mốc tàu bay.
-   - Khi mở Modal UI (Shop, Gacha, Thế giới, Mời bạn, Lưu Game), khóa `OrbitControls` để cuộn/kéo trong modal không làm xoay/zoom camera 3D phía sau.
+   - Khi mở Modal UI (Shop, Đại Sảnh Anh Hùng, Thế giới, Mời bạn, Lưu Game), khóa `OrbitControls` để cuộn/kéo trong modal không làm xoay/zoom camera 3D phía sau.
 3. **Typography tiếng Việt:** Dùng font hỗ trợ tiếng Việt đầy đủ (`Be Vietnam Pro`, `Plus Jakarta Sans`).
 4. **Tuyết tĩnh, không tuyết rơi:** Giữ nguyên mái/tường phủ tuyết tĩnh thanh lịch tại Sảnh Lobby, tuyệt đối không sinh hạt tuyết rơi.
 

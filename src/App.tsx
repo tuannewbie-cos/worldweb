@@ -10,7 +10,8 @@ import { AirshipControlBar } from '@/components/ui/AirshipControlBar';
 import { ToastBanner } from '@/components/ui/ToastBanner';
 import { SaveManagerModal } from '@/components/ui/SaveManagerModal';
 import { ShopModal } from '@/features/shop/ShopModal';
-import { GachaModal } from '@/features/gacha/GachaModal';
+import { HeroHallModal } from '@/features/heroes/components/HeroHallModal';
+import { SystemGlitchBanner } from '@/features/heroes/components/SystemGlitchBanner';
 import { useWorldStore } from '@/store/useWorldStore';
 import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
 import { ambientAudio } from '@/services/audio/ambientAudio';
@@ -57,6 +58,7 @@ export function App() {
     <main className="relative h-full w-full overflow-hidden select-none">
       <WorldCanvas />
       <TopHud />
+      <SystemGlitchBanner />
       <AirshipControlBar />
       <IslandThemePanel />
       <AudioControlPanel />
@@ -65,7 +67,7 @@ export function App() {
       <WorldSelectorModal />
       <InviteModal />
       <ShopModal />
-      <GachaModal />
+      <HeroHallModal />
       <SaveManagerModal />
     </main>
   );

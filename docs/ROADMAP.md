@@ -22,9 +22,15 @@ Tài liệu theo dõi tiến độ chính thức của **WorldWeb** từ nền m
   - Xây dựng module độc lập `src/services/save/` (`types.ts`, `defaults.ts`, `storageAdapter.ts`, `migrations.ts`, `saveManager.ts`, `saveIO.ts`) với `CURRENT_SAVE_VERSION = 1`, `ISaveStorageAdapter` (`LocalStorageAdapter` dùng 1 key duy nhất `worldweb_save_data`, sẵn sàng gắn `TauriFileStorageAdapter` ở Ngày 27).
   - Loại bỏ toàn bộ `localStorage` phân tán ở 4 Zustand stores (`useWorldStore`, `useAirshipStore`, `useEconomyStore`, `useGachaStore`), gom về `SaveManager` duy nhất với auto-save thông minh (`debounce` + `beforeunload` / `visibilitychange`) và neo tàu đang bay gọn về bến đích khi tải lại.
   - Bổ sung `validateAndMigrateSave` (safe merge tương thích ngược + từ chối file hỏng an toàn), xuất/nhập file `worldweb-save-v1-YYYYMMDD-HHmm.json`, nút `Lưu Game` trên TopHud và `SaveManagerModal` phong cách giấy kem có xác nhận 2 bước khi Đặt lại dữ liệu gốc.
+- [x] **Bản cập nhật Trọng tâm — Hệ thống 19 Anh Hùng Nguyên Tác *Pick Me Up*, Thẻ bài Eolka, Năng lực Glitch Yulnet Sid & Model 3D Low-Poly** *(Đã hoàn thành)*
+  - Gỡ bỏ hoàn toàn hệ thống Gacha Demo cũ (`src/features/gacha/`, nút Gacha HUD, Vé Triệu Hồi trong Shop), chuyển đổi công trình 3D trên Sảnh Lobby x2 thành **Đại Sảnh Anh Hùng (`HeroHall`)** và bổ sung **Đá Giám Định Thiên Phú** & **Tinh Hoa Thăng Sao** trong Shop.
+  - Xây dựng module `src/features/heroes/` với đủ **19 nhân vật chuẩn nguyên tác** (3 trụ cột Eolka 3★ / Nihaku 6★ / Yulnet 6★, 10 nhân vật 1★ ẩn Thiên phú `?`, 3 nhân vật 2★, 3 nhân vật 3★ bổ sung) cùng hệ thống **Giám định Thiên Phú (`D → EX`)** & **Thăng Sao theo trần sao (`2★–6★`)**.
+  - Thiết kế thẻ bài dọc tỷ lệ `2:3` chuẩn phong cách **Eolka Rivel Strashur** (`HeroCard.tsx`) phân cấp 1★–6★, hỗ trợ dán trực tiếp link ảnh Fandom Wiki (`referrerPolicy="no-referrer"` + fallback SVG cách điệu) và lưu bền vững qua `SaveManager` nâng cấp lên **`v2`** (tự động migrate sạch dữ liệu `v1`).
+  - Tích hợp 2 năng lực đặc trưng của **Yulnet Sid** vào cảnh 3D: **Gián đoạn Đoàn Tàu Bay (10s)** (tia sét Lôi + glitch cubes + khựng tốc độ/khóa xuất kích) và **Gây Glitch Hệ Thống Đảo (15s)** (wireframe cyan/magenta + tia sét quanh tường thành + cảnh báo `[SYSTEM ERROR]` + nút khôi phục ngay).
+  - Dựng nguyên mẫu **Model 3D Low-Poly** (`EolkaModel`, `NihakuModel`, `YulnetModel`, `HanIslatModel`, `GenericRoleModel`) đi tuần tra trong Tường thành Tầng 1 và click raycast mở ngay thẻ bài chi tiết.
 - [ ] **Ngày 3:** Vòng lặp tài nguyên cơ bản (`gold`, `gems`, `materials`, `food`), sản xuất theo thời gian trên 4 đảo.
 - [ ] **Ngày 4:** Nâng cấp Tầng 2 trên Đảo Người Chơi & mở rộng công trình kinh tế.
-- [ ] **Ngày 5:** Spawn Anh Hùng 3D (`HeroEntity`) trực tiếp lên đảo được gán (`assignedIslandId`), AI đi dạo/tuần tra nhẹ.
+- [ ] **Ngày 5:** Mở rộng hành vi AI, tương tác đội hình và nâng cấp hiển thị Anh Hùng 3D trên cả 4 đảo.
 - [ ] **Ngày 6:** Huấn luyện & Lên cấp Anh Hùng (`level`, `exp`, tăng chỉ số `ATK/HP/DEF`).
 - [ ] **Ngày 7:** Tổng kiểm tra Tuần 1, cân bằng UI/hiệu năng & tối ưu FPS.
 

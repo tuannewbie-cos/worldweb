@@ -13,9 +13,11 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-react';
 import { useWorldStore } from '@/store/useWorldStore';
 import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
+import { useHeroStore } from '@/features/heroes/store/useHeroStore';
 import {
   formatVirtualClock,
   getTimePeriodFromHour,
@@ -38,8 +40,10 @@ export function TopHud() {
   const isThemePanelOpen = useWorldStore((s) => s.isThemePanelOpen);
   const isAudioPanelOpen = useWorldStore((s) => s.isAudioPanelOpen);
   const isShopModalOpen = useWorldStore((s) => s.isShopModalOpen);
-  const isGachaModalOpen = useWorldStore((s) => s.isGachaModalOpen);
+  const isHeroHallModalOpen = useWorldStore((s) => s.isHeroHallModalOpen);
   const isSaveModalOpen = useWorldStore((s) => s.isSaveModalOpen);
+  const selectedHeroId = useHeroStore((s) => s.selectedHeroId);
+  const selectHero = useHeroStore((s) => s.selectHero);
 
   const toggleRain = useWorldStore((s) => s.toggleRain);
   const toggleAutoOrbit = useWorldStore((s) => s.toggleAutoOrbit);
@@ -49,7 +53,7 @@ export function TopHud() {
   const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
   const setAudioPanelOpen = useWorldStore((s) => s.setAudioPanelOpen);
   const setShopModalOpen = useWorldStore((s) => s.setShopModalOpen);
-  const setGachaModalOpen = useWorldStore((s) => s.setGachaModalOpen);
+  const setHeroHallModalOpen = useWorldStore((s) => s.setHeroHallModalOpen);
   const setSaveModalOpen = useWorldStore((s) => s.setSaveModalOpen);
   const isAirshipPanelOpen = useAirshipStore((s) => s.isPanelExpanded);
   const toggleAirshipPanel = useAirshipStore((s) => s.togglePanelExpanded);
@@ -128,9 +132,20 @@ export function TopHud() {
         {isArchipelago && (
           <PillButton
             icon={<Sparkles className="h-3.5 w-3.5" />}
-            label="Gacha"
-            active={isGachaModalOpen}
-            onClick={() => setGachaModalOpen(!isGachaModalOpen)}
+            label="Anh Hùng"
+            active={isHeroHallModalOpen}
+            onClick={() => setHeroHallModalOpen(!isHeroHallModalOpen)}
+          />
+        )}
+        {isArchipelago && selectedHeroId === 'yulnet' && (
+          <PillButton
+            icon={<Zap className="h-3.5 w-3.5 text-[#38BDF8]" />}
+            label="Yulnet Glitch"
+            active={isHeroHallModalOpen && selectedHeroId === 'yulnet'}
+            onClick={() => {
+              selectHero('yulnet');
+              setHeroHallModalOpen(true);
+            }}
           />
         )}
         {isArchipelago && (

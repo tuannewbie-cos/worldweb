@@ -4,7 +4,7 @@ export type { InventoryItem, WalletState };
 
 export type CurrencyType = 'gold' | 'gems';
 
-export type ShopItemCategory = 'ticket' | 'upgrade' | 'consumable' | 'gear';
+export type ShopItemCategory = 'hero' | 'upgrade' | 'consumable' | 'gear';
 
 export interface ShopItem {
   id: string;

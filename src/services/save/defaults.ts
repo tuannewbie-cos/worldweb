@@ -1,3 +1,4 @@
+import { CANON_HERO_DEFINITIONS } from '@/features/heroes/registry';
 import { CURRENT_SAVE_VERSION, type WorldWebSaveData } from './types';
 
 export function createDefaultSaveData(nowIso: string = new Date().toISOString()): WorldWebSaveData {
@@ -40,19 +41,23 @@ export function createDefaultSaveData(nowIso: string = new Date().toISOString())
         food: 0,
       },
       inventory: [
-        { itemId: 'summon-ticket-normal', quantity: 5 },
-        { itemId: 'summon-ticket-premium', quantity: 10 },
+        { itemId: 'talent-appraisal-stone', quantity: 5 },
+        { itemId: 'star-ascension-essence', quantity: 4 },
         { itemId: 'starter-potion', quantity: 3 },
       ],
     },
-    gacha: {
-      heroes: [],
-      totalPulls: 0,
-      recentPullHistory: [],
-      adminRates: {
-        weights: { 1: 45, 2: 30, 3: 15, 4: 7, 5: 2.5, 6: 0.5 },
-        activePreset: 'hardcore',
-      },
+    heroes: {
+      roster: CANON_HERO_DEFINITIONS.map((def) => ({
+        id: def.id,
+        currentStar: def.baseStar,
+        level: 1,
+        exp: 0,
+        talentRevealed: def.baseStar >= 2,
+        portraitUrl: '',
+        assignedIslandId: def.defaultAssignedIslandId,
+        showOnIsland: def.defaultShowOnIsland,
+      })),
+      selectedHeroId: 'eolka',
     },
     audio: {
       isMusicEnabled: false,

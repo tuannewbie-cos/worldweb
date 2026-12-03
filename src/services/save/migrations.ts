@@ -1,15 +1,14 @@
 import type {
   AirshipTierId,
-  GachaPullHistoryEntry,
-  HeroEntity,
+  HeroPersistedEntry,
   InventoryItem,
   IslandThemeId,
   PlayerIslandId,
   RarityStar,
 } from '@/types/game';
 import type { AirshipDockId } from '@/features/airship/types';
-import type { AdminRatePresetId, RarityWeights } from '@/features/gacha/types';
-import { getHeroById } from '@/features/gacha/heroPool';
+import { CANON_HERO_DEFINITIONS } from '@/features/heroes/registry';
+import { getMaxStarCap } from '@/features/heroes/talentSystem';
 import { createDefaultSaveData } from './defaults';
 import {
   CURRENT_SAVE_VERSION,
@@ -19,7 +18,7 @@ import {
   type AirshipsSaveSection,
   type AudioSaveSection,
   type EconomySaveSection,
-  type GachaSaveSection,
+  type HeroesSaveSection,
   type SaveValidationResult,
   type WorldSaveSection,
   type WorldWebSaveData,
@@ -28,13 +27,11 @@ import {
 export { createDefaultSaveData };
 
 const VALID_WORLD_IDS = new Set(['archipelago', 'island-meadow']);
-const VALID_PRESET_IDS: ReadonlyArray<AdminRatePresetId | 'custom'> = [
-  'hardcore',
-  'balanced',
-  'test6',
-  'custom',
-];
-const MAX_PULL_HISTORY = 50;
+const DEPRECATED_GACHA_ITEMS = new Set([
+  'summon-ticket-normal',
+  'summon-ticket-premium',
+  'summon-pack-10',
+]);
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -111,7 +108,11 @@ function sanitizeAirships(raw: unknown, fb: AirshipsSaveSection): AirshipsSaveSe
   };
 }
 
-function sanitizeEconomy(raw: unknown, fb: EconomySaveSection): EconomySaveSection {
+function sanitizeEconomy(
+  raw: unknown,
+  fb: EconomySaveSection,
+  migratedFromV1: boolean,
+): EconomySaveSection {
   if (!isRecord(raw)) return fb;
   const w = isRecord(raw.wallet) ? raw.wallet : {};
   let inventory: InventoryItem[] = fb.inventory.map((i) => ({ ...i }));
@@ -119,9 +120,14 @@ function sanitizeEconomy(raw: unknown, fb: EconomySaveSection): EconomySaveSecti
     const merged = new Map<string, number>();
     for (const item of raw.inventory) {
       if (!isRecord(item) || typeof item.itemId !== 'string' || !item.itemId.trim()) continue;
+      if (DEPRECATED_GACHA_ITEMS.has(item.itemId)) continue;
       if (typeof item.quantity !== 'number' || !Number.isFinite(item.quantity)) continue;
       const qty = Math.floor(item.quantity);
       if (qty > 0) merged.set(item.itemId, (merged.get(item.itemId) ?? 0) + qty);
+    }
+    if (migratedFromV1) {
+      if (!merged.has('talent-appraisal-stone')) merged.set('talent-appraisal-stone', 5);
+      if (!merged.has('star-ascension-essence')) merged.set('star-ascension-essence', 4);
     }
     inventory = Array.from(merged.entries()).map(([itemId, quantity]) => ({ itemId, quantity }));
   }
@@ -136,89 +142,56 @@ function sanitizeEconomy(raw: unknown, fb: EconomySaveSection): EconomySaveSecti
   };
 }
 
-function sanitizeGacha(raw: unknown, fb: GachaSaveSection): GachaSaveSection {
+function sanitizeHeroes(raw: unknown, fb: HeroesSaveSection): HeroesSaveSection {
   if (!isRecord(raw)) return fb;
-  const heroes: HeroEntity[] = [];
-  const seen = new Set<string>();
-  if (Array.isArray(raw.heroes)) {
-    raw.heroes.forEach((item, idx) => {
-      if (!isRecord(item) || typeof item.templateId !== 'string') return;
-      const tpl = getHeroById(item.templateId);
-      if (!tpl) return;
-      const baseId =
-        typeof item.instanceId === 'string' && item.instanceId.trim()
-          ? item.instanceId
-          : `hero-migrated-${Date.now()}-${idx}`;
-      const instanceId = seen.has(baseId) ? `${baseId}-${idx}` : baseId;
-      seen.add(instanceId);
-      const st = isRecord(item.stats) ? item.stats : {};
-      heroes.push({
-        instanceId,
-        templateId: tpl.id,
-        name: tpl.name,
-        title: tpl.title,
-        stars: tpl.stars,
-        role: tpl.role,
-        stats: {
-          atk: Math.max(1, nonNegInt(st.atk, tpl.stats.atk)),
-          hp: Math.max(1, nonNegInt(st.hp, tpl.stats.hp)),
-          def: nonNegInt(st.def, tpl.stats.def),
-        },
-        level: Math.max(1, nonNegInt(item.level, 1)),
-        exp: nonNegInt(item.exp, 0),
-        assignedIslandId: isIslandId(item.assignedIslandId) ? item.assignedIslandId : 'island-1',
-        obtainedAt:
-          typeof item.obtainedAt === 'number' && Number.isFinite(item.obtainedAt)
-            ? item.obtainedAt
-            : Date.now(),
-      });
-    });
-  }
-
-  const recentPullHistory: GachaPullHistoryEntry[] = [];
-  if (Array.isArray(raw.recentPullHistory)) {
-    for (const entry of raw.recentPullHistory.slice(0, MAX_PULL_HISTORY)) {
-      if (!isRecord(entry)) continue;
-      recentPullHistory.push({
-        pulledAt:
-          typeof entry.pulledAt === 'number' && Number.isFinite(entry.pulledAt)
-            ? entry.pulledAt
-            : Date.now(),
-        count: entry.count === 10 ? 10 : 1,
-        highestStar: isStar(entry.highestStar) ? entry.highestStar : 1,
-        heroIds: Array.isArray(entry.heroIds)
-          ? entry.heroIds.filter((id): id is string => typeof id === 'string').slice(0, 10)
-          : [],
-      });
+  const savedById = new Map<string, Record<string, unknown>>();
+  if (Array.isArray(raw.roster)) {
+    for (const item of raw.roster) {
+      if (isRecord(item) && typeof item.id === 'string') {
+        savedById.set(item.id, item);
+      }
     }
   }
 
-  const rates = isRecord(raw.adminRates) ? raw.adminRates : {};
-  const wRaw = isRecord(rates.weights) ? rates.weights : {};
-  const clampW = (v: unknown, def: number): number =>
-    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : def;
-  const weights: RarityWeights = {
-    1: clampW(wRaw['1'], fb.adminRates.weights[1]),
-    2: clampW(wRaw['2'], fb.adminRates.weights[2]),
-    3: clampW(wRaw['3'], fb.adminRates.weights[3]),
-    4: clampW(wRaw['4'], fb.adminRates.weights[4]),
-    5: clampW(wRaw['5'], fb.adminRates.weights[5]),
-    6: clampW(wRaw['6'], fb.adminRates.weights[6]),
-  };
+  const roster: HeroPersistedEntry[] = CANON_HERO_DEFINITIONS.map((def) => {
+    const saved = savedById.get(def.id);
+    const cap = getMaxStarCap(def.talentRank);
+    const rawStar = saved && isStar(saved.currentStar) ? saved.currentStar : def.baseStar;
+    const currentStar = Math.max(def.baseStar, Math.min(cap, rawStar)) as RarityStar;
+    const talentRevealed =
+      def.baseStar >= 2
+        ? true
+        : saved && typeof saved.talentRevealed === 'boolean'
+          ? saved.talentRevealed
+          : false;
+    const assignedIslandId =
+      saved && saved.assignedIslandId === null
+        ? null
+        : saved && isIslandId(saved.assignedIslandId)
+          ? saved.assignedIslandId
+          : def.defaultAssignedIslandId;
 
-  return {
-    heroes,
-    totalPulls: Math.max(heroes.length, nonNegInt(raw.totalPulls, heroes.length)),
-    recentPullHistory,
-    adminRates: {
-      weights,
-      activePreset:
-        typeof rates.activePreset === 'string' &&
-        VALID_PRESET_IDS.includes(rates.activePreset as AdminRatePresetId | 'custom')
-          ? (rates.activePreset as AdminRatePresetId | 'custom')
-          : fb.adminRates.activePreset,
-    },
-  };
+    return {
+      id: def.id,
+      currentStar,
+      level: Math.max(1, saved ? nonNegInt(saved.level, 1) : 1),
+      exp: saved ? nonNegInt(saved.exp, 0) : 0,
+      talentRevealed,
+      portraitUrl: saved && typeof saved.portraitUrl === 'string' ? saved.portraitUrl.trim() : '',
+      assignedIslandId,
+      showOnIsland:
+        saved && typeof saved.showOnIsland === 'boolean'
+          ? saved.showOnIsland
+          : def.defaultShowOnIsland,
+    };
+  });
+
+  const selectedHeroId =
+    typeof raw.selectedHeroId === 'string' && roster.some((h) => h.id === raw.selectedHeroId)
+      ? raw.selectedHeroId
+      : fb.selectedHeroId;
+
+  return { roster, selectedHeroId };
 }
 
 function sanitizeAudio(raw: unknown, fb: AudioSaveSection): AudioSaveSection {
@@ -237,8 +210,8 @@ function sanitizeAudio(raw: unknown, fb: AudioSaveSection): AudioSaveSection {
 }
 
 /**
- * Validates unknown JSON input and safely migrates/merges missing fields with defaults.
- * Rejects malformed or corrupted save files without throwing or overwriting active state.
+ * Validates unknown JSON input and safely migrates v1 (deprecated demo gacha) -> v2 (19 canon heroes).
+ * Rejects malformed or corrupted files without throwing or overwriting active state.
  */
 export function validateAndMigrateSave(raw: unknown): SaveValidationResult {
   if (!isRecord(raw)) {
@@ -259,7 +232,7 @@ export function validateAndMigrateSave(raw: unknown): SaveValidationResult {
     };
   }
 
-  const sectionKeys = ['world', 'airships', 'economy', 'gacha', 'audio'] as const;
+  const sectionKeys = ['world', 'airships', 'economy', 'heroes', 'gacha', 'audio'] as const;
   let hasSection = false;
   for (const key of sectionKeys) {
     if (raw[key] !== undefined) {
@@ -277,18 +250,20 @@ export function validateAndMigrateSave(raw: unknown): SaveValidationResult {
   }
 
   const defaults = createDefaultSaveData();
+  const migratedFromV1 = version < CURRENT_SAVE_VERSION;
   const savedAt =
     typeof raw.savedAt === 'string' && !Number.isNaN(Date.parse(raw.savedAt))
       ? raw.savedAt
       : defaults.savedAt;
 
+  // v1 -> v2 migration drops deprecated demo `gacha` data and initializes all 19 canon heroes cleanly
   const migrated: WorldWebSaveData = {
     saveVersion: CURRENT_SAVE_VERSION,
     savedAt,
     world: sanitizeWorld(raw.world, defaults.world),
     airships: sanitizeAirships(raw.airships, defaults.airships),
-    economy: sanitizeEconomy(raw.economy, defaults.economy),
-    gacha: sanitizeGacha(raw.gacha, defaults.gacha),
+    economy: sanitizeEconomy(raw.economy, defaults.economy, migratedFromV1),
+    heroes: migratedFromV1 ? defaults.heroes : sanitizeHeroes(raw.heroes, defaults.heroes),
     audio: sanitizeAudio(raw.audio, defaults.audio),
   };
   return { ok: true, data: migrated };

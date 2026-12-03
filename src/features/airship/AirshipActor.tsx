@@ -9,6 +9,8 @@ import { AirshipTier1 } from './models/AirshipTier1';
 import { AirshipTier2 } from './models/AirshipTier2';
 import { AirshipTier3 } from './models/AirshipTier3';
 import { AirshipVfx } from './AirshipVfx';
+import { AirshipGlitchVfx } from './AirshipGlitchVfx';
+import { isAirshipDisrupted, useYulnetDisruptionStore } from '@/features/heroes/yulnetDisruption';
 import type { AirshipId } from './types';
 
 interface AirshipActorProps {
@@ -40,9 +42,22 @@ export function AirshipActor({ shipId, lampStrength }: AirshipActorProps) {
 
   const showToast = useWorldStore((s) => s.showToast);
   const selectCameraPreset = useWorldStore((s) => s.selectCameraPreset);
+  const disruptedUntil = useYulnetDisruptionStore((s) => s.airshipDisruptedUntil[shipId]);
 
   const [propSpeed, setPropSpeed] = useState(2.8);
   const [thrustIntensity, setThrustIntensity] = useState(0.2);
+  const [glitchActive, setGlitchActive] = useState(false);
+
+  useEffect(() => {
+    const rem = disruptedUntil - Date.now();
+    if (rem <= 0) {
+      setGlitchActive(false);
+      return;
+    }
+    setGlitchActive(true);
+    const timer = window.setTimeout(() => setGlitchActive(false), rem + 40);
+    return () => window.clearTimeout(timer);
+  }, [disruptedUntil]);
 
   const curveRef = useRef<THREE.CatmullRomCurve3 | null>(null);
   const progressRef = useRef(0);
@@ -123,9 +138,19 @@ export function AirshipActor({ shipId, lampStrength }: AirshipActorProps) {
 
     const tierConfig = getAirshipTier(unit.tier);
     const speedMult = useAirshipStore.getState().flightSpeedMultiplier;
+    const isDisrupted = isAirshipDisrupted(shipId);
 
     if (unit.flight.status === 'flying' && curveRef.current) {
-      const nextProgress = Math.min(1, progressRef.current + dt * tierConfig.cruiseSpeed * speedMult);
+      // Yulnet Sid disruption stutters flight speed & jolts ship angle without trapping coordinates
+      const glitchThrottle = isDisrupted
+        ? Math.sin(t * 24 + laneIndex) > 0.2
+          ? 0.06
+          : 0.34
+        : 1.0;
+      const nextProgress = Math.min(
+        1,
+        progressRef.current + dt * tierConfig.cruiseSpeed * speedMult * glitchThrottle,
+      );
       progressRef.current = nextProgress;
       const eased = easeInOutCubic(nextProgress);
 
@@ -145,8 +170,11 @@ export function AirshipActor({ shipId, lampStrength }: AirshipActorProps) {
       pitchRef.current = THREE.MathUtils.lerp(pitchRef.current, desiredPitch, Math.min(1, dt * 4.5));
       rollRef.current = THREE.MathUtils.lerp(rollRef.current, desiredRoll, Math.min(1, dt * 4.5));
 
-      root.position.copy(posTmp.current);
-      root.rotation.set(pitchRef.current, headingRef.current, rollRef.current);
+      const jitterX = isDisrupted ? Math.sin(t * 42 + laneIndex) * 0.28 : 0;
+      const jitterY = isDisrupted ? Math.cos(t * 38 + laneIndex) * 0.22 : 0;
+      const jitterRoll = isDisrupted ? Math.sin(t * 32) * 0.16 : 0;
+      root.position.set(posTmp.current.x + jitterX, posTmp.current.y + jitterY, posTmp.current.z);
+      root.rotation.set(pitchRef.current, headingRef.current, rollRef.current + jitterRoll);
 
       if (nextProgress >= 1) {
         const destLabel = AIRSHIP_DOCK_LABELS[unit.flight.toDockId];
@@ -160,9 +188,15 @@ export function AirshipActor({ shipId, lampStrength }: AirshipActorProps) {
       const parkingSlot = computeParkingSlot(allShips, shipId, unit.flight.dockId);
       const anchor = getDockAnchor(unit.flight.dockId, parkingSlot);
       const hoverY = anchor.position.y + Math.sin(t * 1.15 + laneIndex * 1.5) * 0.36;
+      const dockedJitterX = isDisrupted ? Math.sin(t * 44 + laneIndex) * 0.24 : 0;
+      const dockedJitterZ = isDisrupted ? Math.cos(t * 39 + laneIndex) * 0.24 : 0;
       root.position.lerp(
-        posTmp.current.set(anchor.position.x, hoverY, anchor.position.z),
-        Math.min(1, dt * 4.2),
+        posTmp.current.set(
+          anchor.position.x + dockedJitterX,
+          hoverY,
+          anchor.position.z + dockedJitterZ,
+        ),
+        Math.min(1, dt * (isDisrupted ? 12 : 4.2)),
       );
 
       const yawDelta = shortestAngleDelta(headingRef.current, anchor.headingY);
@@ -280,6 +314,9 @@ export function AirshipActor({ shipId, lampStrength }: AirshipActorProps) {
           <ringGeometry args={[0.82, 1.0, 24]} />
           <meshBasicMaterial color="#7CF4FF" transparent opacity={0} side={2} depthWrite={false} />
         </mesh>
+
+        {/* Yulnet Sid Airship Disruption Lightning & Glitch Cubes */}
+        <AirshipGlitchVfx active={glitchActive} tier={unit.tier} />
       </group>
 
       {/* World-Space Flight Trail & Cloud Wake Particles */}

@@ -10,8 +10,8 @@ export const DEFAULT_WALLET: WalletState = {
 };
 
 export const DEFAULT_INVENTORY: readonly InventoryItem[] = [
-  { itemId: 'summon-ticket-normal', quantity: 5 },
-  { itemId: 'summon-ticket-premium', quantity: 10 },
+  { itemId: 'talent-appraisal-stone', quantity: 5 },
+  { itemId: 'star-ascension-essence', quantity: 4 },
   { itemId: 'starter-potion', quantity: 3 },
 ];
 
@@ -49,9 +49,9 @@ interface EconomyStoreState {
 
   buyItem: (itemId: string) => EconomyActionResult;
   addDevCurrency: () => void;
-  spendForGacha: (pulls: 1 | 10) => EconomyActionResult;
+  spendCurrency: (goldCost: number, gemsCost: number) => EconomyActionResult;
+  consumeItem: (itemId: string, quantity: number) => boolean;
   getItemQuantity: (itemId: string) => number;
-  getTotalTickets: () => number;
   hydrateEconomy: (wallet: WalletState, inventory: InventoryItem[]) => void;
 }
 
@@ -97,44 +97,38 @@ export const useEconomyStore = create<EconomyStoreState>((set, get) => ({
     });
   },
 
-  spendForGacha: (pulls) => {
-    const { wallet, inventory } = get();
-    const prem = getQuantityFromList(inventory, 'summon-ticket-premium');
-    const norm = getQuantityFromList(inventory, 'summon-ticket-normal');
-    const totalTickets = prem + norm;
-
-    // 1. Spend across combined ticket pool (Premium first, then Normal) when enough
-    if (totalTickets >= pulls) {
-      const usePrem = Math.min(prem, pulls);
-      const useNorm = pulls - usePrem;
-      let nextInventory = adjustInventoryQuantity(inventory, 'summon-ticket-premium', -usePrem);
-      nextInventory = adjustInventoryQuantity(nextInventory, 'summon-ticket-normal', -useNorm);
-      set({ inventory: nextInventory });
-      return { ok: true, message: `Đã dùng ${pulls} Vé Triệu Hồi` };
+  spendCurrency: (goldCost, gemsCost) => {
+    const { wallet } = get();
+    if (wallet.gold < goldCost) {
+      return {
+        ok: false,
+        message: `Cần ${goldCost.toLocaleString('vi-VN')} Vàng (hoặc bật Chế độ Admin miễn phí).`,
+      };
     }
-
-    // 2. Otherwise spend Gems (160 per pull)
-    const gemCost = pulls * 160;
-    if (wallet.gems >= gemCost) {
-      set({ wallet: { ...wallet, gems: wallet.gems - gemCost } });
-      return { ok: true, message: `Đã dùng ${gemCost.toLocaleString('vi-VN')} Tinh Thể` };
+    if (wallet.gems < gemsCost) {
+      return {
+        ok: false,
+        message: `Cần ${gemsCost.toLocaleString('vi-VN')} Tinh Thể (hoặc bật Chế độ Admin miễn phí).`,
+      };
     }
+    set({
+      wallet: {
+        ...wallet,
+        gold: wallet.gold - goldCost,
+        gems: wallet.gems - gemsCost,
+      },
+    });
+    return { ok: true, message: 'Đã khấu trừ tài nguyên.' };
+  },
 
-    return {
-      ok: false,
-      message: `Cần ${pulls} Vé hoặc ${gemCost.toLocaleString('vi-VN')} Tinh Thể. Nhấn nút Dev để nạp thêm!`,
-    };
+  consumeItem: (itemId, quantity) => {
+    const { inventory } = get();
+    if (getQuantityFromList(inventory, itemId) < quantity) return false;
+    set({ inventory: adjustInventoryQuantity(inventory, itemId, -quantity) });
+    return true;
   },
 
   getItemQuantity: (itemId) => getQuantityFromList(get().inventory, itemId),
-
-  getTotalTickets: () => {
-    const inv = get().inventory;
-    return (
-      getQuantityFromList(inv, 'summon-ticket-premium') +
-      getQuantityFromList(inv, 'summon-ticket-normal')
-    );
-  },
 
   hydrateEconomy: (wallet, inventory) =>
     set({

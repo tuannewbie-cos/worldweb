@@ -58,7 +58,7 @@ interface WorldStoreState {
   isThemePanelOpen: boolean;
   isAudioPanelOpen: boolean;
   isShopModalOpen: boolean;
-  isGachaModalOpen: boolean;
+  isHeroHallModalOpen: boolean;
   isSaveModalOpen: boolean;
   focusedIslandSlot: IslandSlotId | null;
   islandThemes: Record<IslandSlotId, SmallIslandThemeId>;
@@ -83,7 +83,7 @@ interface WorldStoreState {
   setThemePanelOpen: (open: boolean, focusSlot?: IslandSlotId | null) => void;
   setAudioPanelOpen: (open: boolean) => void;
   setShopModalOpen: (open: boolean) => void;
-  setGachaModalOpen: (open: boolean) => void;
+  setHeroHallModalOpen: (open: boolean) => void;
   setSaveModalOpen: (open: boolean) => void;
   setIslandTheme: (slotId: IslandSlotId, themeId: SmallIslandThemeId) => void;
   resetIslandThemes: () => void;
@@ -98,7 +98,7 @@ const CLOSED_MODALS = {
   isThemePanelOpen: false,
   isAudioPanelOpen: false,
   isShopModalOpen: false,
-  isGachaModalOpen: false,
+  isHeroHallModalOpen: false,
   isSaveModalOpen: false,
 };
 
@@ -200,8 +200,8 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   setShopModalOpen: (open) =>
     set({ ...(open ? CLOSED_MODALS : {}), isShopModalOpen: open }),
 
-  setGachaModalOpen: (open) =>
-    set({ ...(open ? CLOSED_MODALS : {}), isGachaModalOpen: open }),
+  setHeroHallModalOpen: (open) =>
+    set({ ...(open ? CLOSED_MODALS : {}), isHeroHallModalOpen: open }),
 
   setSaveModalOpen: (open) =>
     set({ ...(open ? CLOSED_MODALS : {}), isSaveModalOpen: open }),

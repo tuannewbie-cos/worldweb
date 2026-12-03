@@ -12,24 +12,24 @@ interface PickMeUpLobbyBuildingsProps {
  * Hero Pick Me Up Central Lobby Landmarks on the 2x Plaza:
  * 1) Central Master Spire / Citadel (Đại Sảnh Chủ Nhân)
  * 2) Interactive 3D Guild Shop Building (click opens Shop Modal)
- * 3) Interactive 3D Gacha Summoning Sanctum with glowing runes & energy beam (click opens Gacha Modal)
+ * 3) Interactive 3D Hero Hall (Đại Sảnh Anh Hùng) with glowing runes & energy beam (click opens Hero Hall)
  * 4) Quest Notice Board facing the front avenue
  */
 export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsProps) {
   const [shopHovered, setShopHovered] = useState(false);
-  const [gachaHovered, setGachaHovered] = useState(false);
+  const [heroHallHovered, setHeroHallHovered] = useState(false);
   const [citadelHovered, setCitadelHovered] = useState(false);
 
   const citadelRingRef = useRef<THREE.Mesh>(null);
   const citadelCrystalRef = useRef<THREE.Mesh>(null);
   const shopEmblemRef = useRef<THREE.Group>(null);
-  const gachaOuterRuneRef = useRef<THREE.Mesh>(null);
-  const gachaInnerRuneRef = useRef<THREE.Mesh>(null);
-  const gachaPrismRef = useRef<THREE.Mesh>(null);
+  const hallOuterRuneRef = useRef<THREE.Mesh>(null);
+  const hallInnerRuneRef = useRef<THREE.Mesh>(null);
+  const hallPrismRef = useRef<THREE.Mesh>(null);
 
   const showToast = useWorldStore((s) => s.showToast);
   const setShopModalOpen = useWorldStore((s) => s.setShopModalOpen);
-  const setGachaModalOpen = useWorldStore((s) => s.setGachaModalOpen);
+  const setHeroHallModalOpen = useWorldStore((s) => s.setHeroHallModalOpen);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -42,17 +42,17 @@ export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsP
       shopEmblemRef.current.rotation.y = t * 1.1;
       shopEmblemRef.current.position.y = 6.9 + Math.sin(t * 2.0) * 0.22;
     }
-    if (gachaOuterRuneRef.current) gachaOuterRuneRef.current.rotation.z = t * 0.55;
-    if (gachaInnerRuneRef.current) gachaInnerRuneRef.current.rotation.z = -t * 0.9;
-    if (gachaPrismRef.current) {
-      gachaPrismRef.current.rotation.y = t * 1.25;
-      gachaPrismRef.current.rotation.x = Math.sin(t * 0.9) * 0.2;
-      gachaPrismRef.current.position.y = 4.2 + Math.sin(t * 1.9) * 0.32;
+    if (hallOuterRuneRef.current) hallOuterRuneRef.current.rotation.z = t * 0.55;
+    if (hallInnerRuneRef.current) hallInnerRuneRef.current.rotation.z = -t * 0.9;
+    if (hallPrismRef.current) {
+      hallPrismRef.current.rotation.y = t * 1.25;
+      hallPrismRef.current.rotation.x = Math.sin(t * 0.9) * 0.2;
+      hallPrismRef.current.position.y = 4.2 + Math.sin(t * 1.9) * 0.32;
     }
   });
 
   const windowGlow = 0.35 + lampStrength * 2.25;
-  const gachaGlow = 1.05 + lampStrength * 2.5 + (gachaHovered ? 0.85 : 0);
+  const hallGlow = 1.05 + lampStrength * 2.5 + (heroHallHovered ? 0.85 : 0);
   const shopGlow = 0.65 + lampStrength * 2.2 + (shopHovered ? 0.6 : 0);
 
   return (
@@ -64,7 +64,7 @@ export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsP
           e.stopPropagation();
           showToast(
             'Đại Sảnh Chủ Nhân · Trung Tâm Pick Me Up',
-            'Nơi chỉ huy 4 Đảo Người Chơi, giao dịch tại Cửa Hàng và triệu hồi Anh Hùng tại Sảnh Gacha.',
+            'Nơi chỉ huy 4 Đảo Người Chơi, giao dịch tại Cửa Hàng và quản lý Anh Hùng tại Đại Sảnh Anh Hùng.',
           );
         }}
         onPointerOver={(e) => {
@@ -312,25 +312,26 @@ export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsP
         )}
       </group>
 
-      {/* 3. INTERACTIVE 3D GACHA SUMMONING SANCTUM (SẢNH TRIỆU HỒI) */}
+      {/* 3. INTERACTIVE 3D HERO HALL (ĐẠI SẢNH ANH HÙNG - HeroHall) */}
       <group
+        name="HeroHall"
         position={[-15.8, 2.2, 10.2]}
         rotation={[0, 0.58, 0]}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
-          setGachaModalOpen(true);
+          setHeroHallModalOpen(true);
         }}
         onPointerOver={(e) => {
           e.stopPropagation();
-          setGachaHovered(true);
+          setHeroHallHovered(true);
           document.body.style.cursor = 'pointer';
         }}
         onPointerOut={() => {
-          setGachaHovered(false);
+          setHeroHallHovered(false);
           document.body.style.cursor = 'auto';
         }}
       >
-        {/* Stepped Octagonal Summoning Altar */}
+        {/* Stepped Octagonal Hero Hall Altar */}
         <mesh position={[0, 0.32, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[5.4, 5.8, 0.64, 8]} />
           <meshStandardMaterial color="#878394" roughness={0.86} flatShading />
@@ -341,30 +342,30 @@ export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsP
         </mesh>
 
         {/* Rotating Glowing Arcane Rune Circles */}
-        <mesh ref={gachaOuterRuneRef} position={[0, 1.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh ref={hallOuterRuneRef} position={[0, 1.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[3.15, 3.85, 24]} />
           <meshStandardMaterial
             color="#B89BFF"
             emissive="#7C4DFF"
-            emissiveIntensity={gachaGlow}
+            emissiveIntensity={hallGlow}
             side={2}
             transparent
             opacity={0.92}
           />
         </mesh>
-        <mesh ref={gachaInnerRuneRef} position={[0, 1.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh ref={hallInnerRuneRef} position={[0, 1.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.65, 2.25, 6]} />
           <meshStandardMaterial
             color="#9BF6FF"
             emissive="#38E2FF"
-            emissiveIntensity={gachaGlow}
+            emissiveIntensity={hallGlow}
             side={2}
             transparent
             opacity={0.92}
           />
         </mesh>
 
-        {/* 6 Crystal Obelisk Pillars encircling the Summon Altar */}
+        {/* 6 Crystal Obelisk Pillars encircling the Hero Hall */}
         {[0, 1, 2, 3, 4, 5].map((idx) => {
           const ang = (idx / 6) * Math.PI * 2;
           const px = Math.cos(ang) * 4.55;
@@ -380,7 +381,7 @@ export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsP
                 <meshStandardMaterial
                   color="#C9B3FF"
                   emissive={idx % 2 === 0 ? '#7C4DFF' : '#32D8FF'}
-                  emissiveIntensity={gachaGlow}
+                  emissiveIntensity={hallGlow}
                   roughness={0.22}
                   flatShading
                 />
@@ -389,13 +390,13 @@ export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsP
           );
         })}
 
-        {/* Levitating Central Summon Prism */}
-        <mesh ref={gachaPrismRef} position={[0, 4.2, 0]}>
+        {/* Levitating Central Hero Hall Prism */}
+        <mesh ref={hallPrismRef} position={[0, 4.2, 0]}>
           <octahedronGeometry args={[1.15, 0]} />
           <meshStandardMaterial
             color="#E8DCFF"
             emissive="#8F5BFF"
-            emissiveIntensity={gachaGlow * 1.15}
+            emissiveIntensity={hallGlow * 1.15}
             roughness={0.18}
             metalness={0.25}
             flatShading
@@ -408,16 +409,16 @@ export function PickMeUpLobbyBuildings({ lampStrength }: PickMeUpLobbyBuildingsP
           <meshBasicMaterial
             color="#8D6BFF"
             transparent
-            opacity={gachaHovered ? 0.34 : 0.2}
+            opacity={heroHallHovered ? 0.34 : 0.2}
             side={2}
             depthWrite={false}
           />
         </mesh>
 
-        {gachaHovered && (
+        {heroHallHovered && (
           <Html position={[0, 9.2, 0]} center distanceFactor={58} style={{ pointerEvents: 'none' }}>
             <div className="whitespace-nowrap rounded-full border border-[#9B6BFF] bg-[#2F234A] px-3 py-1 text-[11px] font-bold text-[#EAE0FF] shadow-md">
-              Sảnh Triệu Hồi Gacha 1★–6★ · Nhấn để mở
+              Đại Sảnh Anh Hùng · Pick Me Up · Nhấn để mở
             </div>
           </Html>
         )}

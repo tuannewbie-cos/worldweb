@@ -7,6 +7,9 @@ import { useWorldStore } from '@/store/useWorldStore';
 import { type IslandSlotConfig, SMALL_ISLAND_RADIUS, getThemeMeta } from './config';
 import { IslandFloorWall } from './walls/IslandFloorWall';
 import { IslandThemedDock } from './docks/IslandThemedDock';
+import { IslandGlitchOverlay } from './IslandGlitchOverlay';
+import { IslandHeroesLayer } from '@/features/heroes/models/IslandHeroesLayer';
+import { isIslandGlitched, useYulnetDisruptionStore } from '@/features/heroes/yulnetDisruption';
 import { createOrganicIslandCylinder } from './themes/islandGeometry';
 import { JapaneseTheme } from './themes/JapaneseTheme';
 import { RomanTheme } from './themes/RomanTheme';
@@ -24,6 +27,19 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
   const [signHovered, setSignHovered] = useState(false);
   const setThemePanelOpen = useWorldStore((s) => s.setThemePanelOpen);
   const progress = useWorldStore((s) => s.islandProgress[slot.id]);
+  const glitchedUntil = useYulnetDisruptionStore((s) => s.islandGlitchedUntil[slot.id]);
+  const [glitchActive, setGlitchActive] = useState(false);
+
+  useEffect(() => {
+    const rem = glitchedUntil - Date.now();
+    if (rem <= 0) {
+      setGlitchActive(false);
+      return;
+    }
+    setGlitchActive(true);
+    const timer = window.setTimeout(() => setGlitchActive(false), rem + 40);
+    return () => window.clearTimeout(timer);
+  }, [glitchedUntil]);
 
   const themeMeta = getThemeMeta(themeId);
 
@@ -79,8 +95,14 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
   useFrame((state) => {
     if (!groupRef.current) return;
     const t = state.clock.elapsedTime;
-    groupRef.current.position.y =
-      slot.position[1] + Math.sin(t * slot.bobSpeed + slot.bobPhase) * slot.bobAmplitude;
+    const glitched = isIslandGlitched(slot.id);
+    const tremorX = glitched ? Math.sin(t * 48 + slot.index) * 0.22 : 0;
+    const tremorZ = glitched ? Math.cos(t * 42 + slot.index) * 0.22 : 0;
+    groupRef.current.position.set(
+      slot.position[0] + tremorX,
+      slot.position[1] + Math.sin(t * slot.bobSpeed + slot.bobPhase) * slot.bobAmplitude,
+      slot.position[2] + tremorZ,
+    );
   });
 
   const handleOpenThemePicker = (e: ThreeEvent<MouseEvent>) => {
@@ -124,6 +146,12 @@ export function SmallIslandContainer({ slot, themeId, lampStrength }: SmallIslan
       {themeId === 'roman' && <RomanTheme lampStrength={lampStrength} />}
       {themeId === 'hobbit' && <HobbitTheme lampStrength={lampStrength} />}
       {themeId === 'meadow' && <MeadowTheme lampStrength={lampStrength} />}
+
+      {/* 3D Low-Poly Canon Pick Me Up Heroes patrolling inside Floor-1 Walls */}
+      <IslandHeroesLayer islandId={slot.id} />
+
+      {/* Yulnet Sid Island System Glitch 3D Overlay (15s) */}
+      <IslandGlitchOverlay active={glitchActive} />
 
       {/* Enlarged Theme-Specific Airship Dock facing straight toward the Central Lobby */}
       <IslandThemedDock

@@ -1,7 +1,6 @@
 import type {
   AirshipTierId,
-  GachaPullHistoryEntry,
-  HeroEntity,
+  HeroPersistedEntry,
   InventoryItem,
   IslandFloorLevel,
   IslandThemeId,
@@ -9,9 +8,8 @@ import type {
   WalletState,
 } from '@/types/game';
 import type { AirshipDockId } from '@/features/airship/types';
-import type { AdminRatePresetId, RarityWeights } from '@/features/gacha/types';
 
-export const CURRENT_SAVE_VERSION = 1 as const;
+export const CURRENT_SAVE_VERSION = 2 as const;
 
 export const SAVE_STORAGE_KEY = 'worldweb_save_data';
 
@@ -65,16 +63,9 @@ export interface EconomySaveSection {
   inventory: InventoryItem[];
 }
 
-export interface GachaAdminRatesSave {
-  weights: RarityWeights;
-  activePreset: AdminRatePresetId | 'custom';
-}
-
-export interface GachaSaveSection {
-  heroes: HeroEntity[];
-  totalPulls: number;
-  recentPullHistory: GachaPullHistoryEntry[];
-  adminRates: GachaAdminRatesSave;
+export interface HeroesSaveSection {
+  roster: HeroPersistedEntry[];
+  selectedHeroId: string;
 }
 
 export interface AudioSaveSection {
@@ -84,7 +75,7 @@ export interface AudioSaveSection {
 }
 
 /**
- * Canonical 100% pure-JSON save schema for WorldWeb (Web localStorage & Day 27 Tauri PC disk).
+ * Canonical 100% pure-JSON save schema v2 for WorldWeb (Web localStorage & Day 27 Tauri PC disk).
  */
 export interface WorldWebSaveData {
   saveVersion: number;
@@ -92,7 +83,7 @@ export interface WorldWebSaveData {
   world: WorldSaveSection;
   airships: AirshipsSaveSection;
   economy: EconomySaveSection;
-  gacha: GachaSaveSection;
+  heroes: HeroesSaveSection;
   audio: AudioSaveSection;
 }
 

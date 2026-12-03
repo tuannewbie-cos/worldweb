@@ -16,10 +16,11 @@ Tài liệu này là "Hiến pháp" bắt buộc cho mọi phiên làm việc tr
 - **Desktop Target (Ngày 26–27):** Tauri PC build.
 
 ## 3. Kiến Trúc Dữ Liệu & Mở Rộng Lâu Dài
-1. **Core Game Types (`src/types/game.ts`):** Định nghĩa kiểu dữ liệu lõi dùng chung (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `WalletState`, `InventoryItem`, `HeroEntity`, `GameSaveSnapshot`).
-2. **Pure-JSON Stores & Centralized `SaveManager` (`src/services/save/`):** Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]`, Tỉ lệ Gacha, Âm thanh) có cấu trúc thuần JSON (serializable), không chứa object Three.js hay hàm bên trong dữ liệu cần lưu. Mọi thao tác đọc/ghi bền vững đi duy nhất qua `SaveManager` (`ISaveStorageAdapter`, key `worldweb_save_data`, `saveVersion = 1`, auto-save debounce + Export/Import `.json`), cấm gọi `localStorage` phân tán trong từng store — sẵn sàng cắm `TauriFileStorageAdapter` ở Ngày 26–27.
-3. **Multi-World Registry (`src/worlds/registry.ts`):** Mỗi thế giới độc lập tại `src/worlds/<world-id>/`; 4 Đảo Người Chơi mang metadata `ownerLabel` & `floorLevel` sẵn sàng xây chồng tầng.
-4. **Module nhỏ gọn & WebGL sạch:** Giữ mỗi file ưu tiên dưới 250–300 dòng, dùng `InstancedMesh` + `emissive`, giới hạn `dpr={[1, 2]}`, `dispose()` sạch khi đổi theme/mốc tàu, khóa `OrbitControls` khi mở modal.
+1. **Core Game Types (`src/types/game.ts`):** Định nghĩa kiểu dữ liệu lõi dùng chung (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `RarityStar`, `HeroRole`, `HeroElement`, `TalentRank`, `HeroStats`, `WalletState`, `InventoryItem`, `HeroPersistedEntry`).
+2. **Pure-JSON Stores & Centralized `SaveManager` (`src/services/save/`):** Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho 19 Anh Hùng nguyên tác *Pick Me Up* `HeroPersistedEntry[]`, Âm thanh) có cấu trúc thuần JSON (serializable), không chứa object Three.js hay hàm bên trong dữ liệu cần lưu. Mọi thao tác đọc/ghi bền vững đi duy nhất qua `SaveManager` (`ISaveStorageAdapter`, key `worldweb_save_data`, `saveVersion = 2` kèm migration `v1 → v2` gỡ bỏ Gacha demo cũ, auto-save debounce + Export/Import `.json`), cấm gọi `localStorage` phân tán trong từng store — sẵn sàng cắm `TauriFileStorageAdapter` ở Ngày 26–27.
+3. **Canon Heroes & 3D Prototypes (`src/features/heroes/`):** Hệ thống 19 Anh Hùng chuẩn nguyên tác (Eolka, Nihaku, Yulnet, Han Islat, Aaron, Jenna...) kèm thẻ bài kiểu Eolka dán ảnh Wiki, Giám định Thiên Phú & Thăng Sao, năng lực Glitch Đảo/Tàu Bay của Yulnet Sid và các Model 3D Low-Poly tách rời trong `src/features/heroes/models/` sẵn sàng thay `.glb`.
+4. **Multi-World Registry (`src/worlds/registry.ts`):** Mỗi thế giới độc lập tại `src/worlds/<world-id>/`; 4 Đảo Người Chơi mang metadata `ownerLabel` & `floorLevel` sẵn sàng xây chồng tầng.
+5. **Module nhỏ gọn & WebGL sạch:** Giữ mỗi file ưu tiên dưới 250–300 dòng, dùng `InstancedMesh` + `emissive`, giới hạn `dpr={[1, 2]}`, `dispose()` sạch khi đổi theme/mốc tàu, khóa `OrbitControls` khi mở modal.
 
 ## 4. Checklist Trước Khi Commit
 - Kiểm tra `npx tsc --noEmit` và `npm run build` pass hoàn toàn (0 lỗi TypeScript & Vite).

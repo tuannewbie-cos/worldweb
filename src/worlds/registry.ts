@@ -169,13 +169,14 @@ export const WORLDS_REGISTRY: WorldDefinition[] = [
     previewGradient: 'linear-gradient(135deg, #8FC3DF 0%, #F2F5F8 48%, #7DA874 100%)',
     accentColor: '#5B89A6',
     description:
-      'Quần đảo 5 đảo bay quy mô đại dương mây: Sảnh Lobby phong cách Pick Me Up rộng gấp đôi (Đại Sảnh Chủ Nhân, Cửa Hàng, Sảnh Triệu Hồi Gacha, 4 Bến Lệnh) và 4 Đảo Người Chơi Tầng 1 với 4 Tàu Bay độc lập.',
-    interactionHint: 'Chạm Cửa Hàng, Sảnh Gacha trên Lobby, 4 Tàu Bay hoặc Bến Tàu để tương tác',
+      'Quần đảo 5 đảo bay quy mô đại dương mây: Sảnh Lobby phong cách Pick Me Up rộng gấp đôi (Đại Sảnh Chủ Nhân, Cửa Hàng, Đại Sảnh Anh Hùng, 4 Bến Lệnh) và 4 Đảo Người Chơi Tầng 1 với 4 Tàu Bay độc lập.',
+    interactionHint:
+      'Chạm Cửa Hàng, Đại Sảnh Anh Hùng trên Lobby, Anh Hùng 3D trên Đảo hoặc 4 Tàu Bay để tương tác',
     moodByPeriod: {
       morning: 'Biển mây sớm bồng bềnh dưới chân Sảnh Lobby x2 và 4 Đảo Người Chơi Tầng 1.',
       noon: 'Bốn chiếc tàu bay sừng sững tại bến, sẵn sàng băng qua đại dương mây tới Sảnh Lobby.',
       evening: 'Hoàng hôn nhuộm vàng Đại Sảnh Chủ Nhân, 4 Bến Lệnh và tường thành 4 hòn đảo.',
-      night: 'Sảnh Triệu Hồi cổ ngữ xanh tím rực sáng giữa biển mây cùng 4 đoàn tàu bay lên đèn.',
+      night: 'Đại Sảnh Anh Hùng cổ ngữ xanh tím rực sáng giữa biển mây cùng 4 đoàn tàu bay lên đèn.',
     },
     cameraLimits: {
       minDistance: 20,

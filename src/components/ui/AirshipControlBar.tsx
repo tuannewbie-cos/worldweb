@@ -1,6 +1,11 @@
-import { Camera, ChevronUp, Compass, Gauge, Navigation, Ship } from 'lucide-react';
+import { Camera, ChevronUp, Compass, Gauge, Navigation, Ship, Zap } from 'lucide-react';
 import { useWorldStore } from '@/store/useWorldStore';
 import { useAirshipStore } from '@/features/airship/store/useAirshipStore';
+import {
+  isAirshipDisrupted,
+  isIslandGlitched,
+  useYulnetDisruptionStore,
+} from '@/features/heroes/yulnetDisruption';
 import {
   AIRSHIP_DOCK_LABELS,
   AIRSHIP_DOCK_SHORT_LABELS,
@@ -10,6 +15,8 @@ import {
   AIRSHIP_TIERS,
   getAirshipTier,
 } from '@/features/airship/registry';
+import type { AirshipDockId } from '@/features/airship/types';
+import type { PlayerIslandId } from '@/types/game';
 
 export function AirshipControlBar() {
   const activeWorldId = useWorldStore((s) => s.activeWorldId);
@@ -28,9 +35,13 @@ export function AirshipControlBar() {
   const setFlightSpeedMultiplier = useAirshipStore((s) => s.setFlightSpeedMultiplier);
   const dispatchSelectedShipToDock = useAirshipStore((s) => s.dispatchSelectedShipToDock);
   const togglePanelExpanded = useAirshipStore((s) => s.togglePanelExpanded);
+  const disruptedUntil = useYulnetDisruptionStore((s) => s.airshipDisruptedUntil[selectedShipId]);
+  const islandGlitchedUntil = useYulnetDisruptionStore((s) => s.islandGlitchedUntil);
 
   if (isUiHidden || activeWorldId !== 'archipelago' || !isPanelExpanded) return null;
 
+  const now = Date.now();
+  const activeShipDisrupted = disruptedUntil > now;
   const activeShip = ships[selectedShipId];
   const activeTier = getAirshipTier(activeShip.tier);
   const isFollowingShip = activeCameraPreset === 'airship';
@@ -39,8 +50,43 @@ export function AirshipControlBar() {
       ? activeShip.flight.dockId
       : activeShip.flight.toDockId;
 
-  const statusText =
-    activeShip.flight.status === 'flying'
+  const handleDispatch = (dockId: AirshipDockId) => {
+    if (isAirshipDisrupted(selectedShipId)) {
+      showToast(
+        `[SYSTEM ERROR] ${activeShip.label} bị Yulnet Sid gây nhiễu!`,
+        'Động cơ tàu đang tạm khóa trong 10 giây — hãy chờ hoặc bấm Khôi phục ngay.',
+      );
+      return;
+    }
+    if (currentDockId.startsWith('island-') && isIslandGlitched(currentDockId as PlayerIslandId)) {
+      showToast(
+        `[SYSTEM ERROR] ${AIRSHIP_DOCK_LABELS[currentDockId]} đang bị Glitch!`,
+        'Lệnh xuất kích từ đảo này đang tạm đóng băng bởi Yulnet Sid.',
+      );
+      return;
+    }
+    if (dockId.startsWith('island-') && isIslandGlitched(dockId as PlayerIslandId)) {
+      showToast(
+        `[SYSTEM ERROR] ${AIRSHIP_DOCK_LABELS[dockId]} đang bị Glitch!`,
+        'Bến tàu đảo đích tạm đóng băng bởi Yulnet Sid.',
+      );
+      return;
+    }
+    const launched = dispatchSelectedShipToDock(dockId);
+    if (launched) {
+      showToast(
+        `${activeShip.label} → ${AIRSHIP_DOCK_LABELS[dockId]}`,
+        'Tàu đang cất cánh xuyên biển mây...',
+      );
+    } else {
+      selectCameraPreset('airship');
+      showToast(`${activeShip.label} đang đậu tại ${AIRSHIP_DOCK_LABELS[dockId]}`);
+    }
+  };
+
+  const statusText = activeShipDisrupted
+    ? 'NHIỄU LÔI (Yulnet Sid) · Tạm khóa'
+    : activeShip.flight.status === 'flying'
       ? `Đang bay → ${AIRSHIP_DOCK_LABELS[activeShip.flight.toDockId]}`
       : `Đang đậu tại ${AIRSHIP_DOCK_LABELS[activeShip.flight.dockId]}`;
 
@@ -215,18 +261,7 @@ export function AirshipControlBar() {
                 <button
                   key={dockId}
                   type="button"
-                  onClick={() => {
-                    const launched = dispatchSelectedShipToDock(dockId);
-                    if (launched) {
-                      showToast(
-                        `${activeShip.label} → ${AIRSHIP_DOCK_LABELS[dockId]}`,
-                        'Tàu đang cất cánh xuyên biển mây...',
-                      );
-                    } else {
-                      selectCameraPreset('airship');
-                      showToast(`${activeShip.label} đang đậu tại ${AIRSHIP_DOCK_LABELS[dockId]}`);
-                    }
-                  }}
+                  onClick={() => handleDispatch(dockId)}
                   className={`cursor-pointer rounded-lg py-1 text-[10px] font-semibold transition active:scale-95 ${
                     isCurrent
                       ? 'bg-[#6E9375] text-[#FBF8F1] shadow-xs'
@@ -242,29 +277,22 @@ export function AirshipControlBar() {
           <div className="mt-1 grid grid-cols-4 gap-1">
             {AIRSHIP_ISLAND_DOCKS.map((dockId) => {
               const isCurrent = currentDockId === dockId;
+              const isGlitched = islandGlitchedUntil[dockId] > now;
               return (
                 <button
                   key={dockId}
                   type="button"
-                  onClick={() => {
-                    const launched = dispatchSelectedShipToDock(dockId);
-                    if (launched) {
-                      showToast(
-                        `${activeShip.label} → ${AIRSHIP_DOCK_LABELS[dockId]}`,
-                        'Tàu đang cất cánh xuyên biển mây...',
-                      );
-                    } else {
-                      selectCameraPreset('airship');
-                      showToast(`${activeShip.label} đang đậu tại ${AIRSHIP_DOCK_LABELS[dockId]}`);
-                    }
-                  }}
-                  className={`cursor-pointer rounded-lg py-1 text-[10px] font-semibold transition active:scale-95 ${
-                    isCurrent
-                      ? 'bg-[#6E9375] text-[#FBF8F1] shadow-xs'
-                      : 'bg-[#F3EBDC] text-[#4E3F31] hover:bg-[#E6D9C2]'
+                  onClick={() => handleDispatch(dockId)}
+                  className={`flex cursor-pointer items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition active:scale-95 ${
+                    isGlitched
+                      ? 'bg-[#3B174E] text-[#F5D0FE] ring-1 ring-[#EC4899]'
+                      : isCurrent
+                        ? 'bg-[#6E9375] text-[#FBF8F1] shadow-xs'
+                        : 'bg-[#F3EBDC] text-[#4E3F31] hover:bg-[#E6D9C2]'
                   }`}
                 >
-                  {AIRSHIP_DOCK_SHORT_LABELS[dockId]}
+                  {isGlitched && <Zap className="h-2.5 w-2.5 text-[#22D3EE]" />}
+                  <span>{AIRSHIP_DOCK_SHORT_LABELS[dockId]}</span>
                 </button>
               );
             })}
