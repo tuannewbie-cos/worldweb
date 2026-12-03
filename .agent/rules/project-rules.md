@@ -18,9 +18,9 @@ Mọi AI assistant và thành viên phát triển dự án **WorldWeb** BẮT BU
 ## 2. Kiến Trúc Dữ Liệu Trung Tâm & Chuẩn JSON (Ready for SaveManager & Tauri)
 1. **Kiểu dữ liệu lõi dùng chung (`src/types/game.ts`):**
    - Toàn bộ thực thể cốt lõi (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `WalletState`, `InventoryItem`, `HeroEntity`, `GameSaveSnapshot`) được định nghĩa tập trung, strict TypeScript (`strict: true`, **cấm dùng `any` / `as any`**).
-2. **State thuần JSON (100% Serializable) trong `src/store/`:**
-   - Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]` có `instanceId` & `assignedIslandId`) phải được tập trung/đồng bộ qua `src/store/` bằng cấu trúc plain JSON objects/arrays — **TUYỆT ĐỐI không lưu object Three.js, DOM node hay function trong dữ liệu cần lưu**.
-   - Sẵn sàng kết nối `SaveManager` (Ngày 2) và đóng gói game PC qua **Tauri** (Ngày 26–27).
+2. **State thuần JSON (100% Serializable) & Lưu trữ tập trung (`SaveManager`):**
+   - Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]` có `instanceId` & `assignedIslandId`, Lịch sử/tỉ lệ Gacha, Âm thanh) phải dùng cấu trúc plain JSON objects/arrays — **TUYỆT ĐỐI không lưu object Three.js, DOM node hay function trong dữ liệu cần lưu**.
+   - **Cấm gọi `localStorage` phân tán trong các Zustand store:** Toàn bộ đọc/ghi lưu trữ đi qua một đầu mối duy nhất là `src/services/save/` (`SaveManager` + `ISaveStorageAdapter`, key duy nhất `worldweb_save_data`, `saveVersion = 1`) để đảm bảo đồng bộ dữ liệu, tương thích ngược qua `validateAndMigrateSave`, và sẵn sàng gắn `TauriFileStorageAdapter` ở Ngày 26–27.
 3. **Khớp nối luồng dữ liệu duy nhất (Single Source of Truth):**
    - Shop ↔ Gacha dùng chung ví (`gold`, `gems`) & Vé Triệu Hồi.
    - Gacha ↔ Kho Anh Hùng lưu từng anh hùng kèm `instanceId` duy nhất và `assignedIslandId` (mặc định đảo đang chọn hoặc `island-1`) để spawn 3D lên đảo ở Ngày 5.
@@ -34,7 +34,7 @@ Mọi AI assistant và thành viên phát triển dự án **WorldWeb** BẮT BU
    - Dùng `InstancedMesh` cho biển mây, tường thành lặp lại, rừng cây, đèn đường, hạt mưa và vệt tàu bay.
    - Dùng vật liệu `emissive` thay cho nhiều `<pointLight>`; giới hạn `dpr={[1, 2]}`.
    - Đảm bảo `dispose()` sạch mọi custom `BufferGeometry` / `Material` khi đổi theme đảo hoặc đổi mốc tàu bay.
-   - Khi mở Modal UI (Shop, Gacha, Thế giới, Mời bạn), khóa `OrbitControls` để cuộn/kéo trong modal không làm xoay/zoom camera 3D phía sau.
+   - Khi mở Modal UI (Shop, Gacha, Thế giới, Mời bạn, Lưu Game), khóa `OrbitControls` để cuộn/kéo trong modal không làm xoay/zoom camera 3D phía sau.
 3. **Typography tiếng Việt:** Dùng font hỗ trợ tiếng Việt đầy đủ (`Be Vietnam Pro`, `Plus Jakarta Sans`).
 4. **Tuyết tĩnh, không tuyết rơi:** Giữ nguyên mái/tường phủ tuyết tĩnh thanh lịch tại Sảnh Lobby, tuyệt đối không sinh hạt tuyết rơi.
 

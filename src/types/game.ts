@@ -54,6 +54,13 @@ export interface HeroEntity {
   obtainedAt: number;
 }
 
+export interface GachaPullHistoryEntry {
+  pulledAt: number;
+  count: 1 | 10;
+  highestStar: RarityStar;
+  heroIds: string[];
+}
+
 export interface PlayerIslandSnapshot {
   id: PlayerIslandId;
   ownerLabel: string;

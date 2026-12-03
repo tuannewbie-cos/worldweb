@@ -22,7 +22,8 @@ export function CameraRig() {
       s.isWorldModalOpen ||
       s.isInviteModalOpen ||
       s.isShopModalOpen ||
-      s.isGachaModalOpen,
+      s.isGachaModalOpen ||
+      s.isSaveModalOpen,
   );
   const advanceTimeHours = useWorldStore((s) => s.advanceTimeHours);
 

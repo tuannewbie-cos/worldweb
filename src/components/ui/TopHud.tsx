@@ -6,6 +6,7 @@ import {
   Globe2,
   Music,
   Palette,
+  Save,
   Ship,
   ShoppingBag,
   Sparkles,
@@ -38,6 +39,7 @@ export function TopHud() {
   const isAudioPanelOpen = useWorldStore((s) => s.isAudioPanelOpen);
   const isShopModalOpen = useWorldStore((s) => s.isShopModalOpen);
   const isGachaModalOpen = useWorldStore((s) => s.isGachaModalOpen);
+  const isSaveModalOpen = useWorldStore((s) => s.isSaveModalOpen);
 
   const toggleRain = useWorldStore((s) => s.toggleRain);
   const toggleAutoOrbit = useWorldStore((s) => s.toggleAutoOrbit);
@@ -48,6 +50,7 @@ export function TopHud() {
   const setAudioPanelOpen = useWorldStore((s) => s.setAudioPanelOpen);
   const setShopModalOpen = useWorldStore((s) => s.setShopModalOpen);
   const setGachaModalOpen = useWorldStore((s) => s.setGachaModalOpen);
+  const setSaveModalOpen = useWorldStore((s) => s.setSaveModalOpen);
   const isAirshipPanelOpen = useAirshipStore((s) => s.isPanelExpanded);
   const toggleAirshipPanel = useAirshipStore((s) => s.togglePanelExpanded);
   const airshipFlight = useAirshipStore((s) => s.ships[s.selectedShipId].flight);
@@ -175,6 +178,12 @@ export function TopHud() {
           label="Dạo quanh"
           active={isAutoOrbit}
           onClick={toggleAutoOrbit}
+        />
+        <PillButton
+          icon={<Save className="h-3.5 w-3.5" />}
+          label="Lưu Game"
+          active={isSaveModalOpen}
+          onClick={() => setSaveModalOpen(!isSaveModalOpen)}
         />
         <PillButton
           icon={<EyeOff className="h-3.5 w-3.5" />}

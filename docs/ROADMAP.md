@@ -18,7 +18,10 @@ Tài liệu theo dõi tiến độ chính thức của **WorldWeb** từ nền m
   - Khóa 3 file quản trị dự án (`.agent/rules/project-rules.md`, `AGENTS.md`, `docs/ROADMAP.md`).
   - Kiểm toán & sửa clipping 3D (thác nước Đảo Bình Yên chảy qua cổng vòm tường thành ra mép vách, loại bỏ overlap merlon/tháp canh & bảng tên đảo, khóa `OrbitControls` khi mở modal).
   - Chuẩn hóa `src/types/game.ts` & các store thuần JSON (`WalletState`, `InventoryItem`, `HeroEntity` có `instanceId` + `assignedIslandId`), đồng bộ chặt chẽ Shop ↔ Gacha ↔ Kho Anh Hùng ↔ Đảo.
-- [ ] **Ngày 2:** Hệ thống `SaveManager` (auto-save, Export/Import JSON save slot, reset an toàn).
+- [x] **Ngày 2 — Hệ thống Lưu Game trung tâm (`SaveManager`), Phiên bản hóa & Export/Import `.json`** *(Đã hoàn thành)*
+  - Xây dựng module độc lập `src/services/save/` (`types.ts`, `defaults.ts`, `storageAdapter.ts`, `migrations.ts`, `saveManager.ts`, `saveIO.ts`) với `CURRENT_SAVE_VERSION = 1`, `ISaveStorageAdapter` (`LocalStorageAdapter` dùng 1 key duy nhất `worldweb_save_data`, sẵn sàng gắn `TauriFileStorageAdapter` ở Ngày 27).
+  - Loại bỏ toàn bộ `localStorage` phân tán ở 4 Zustand stores (`useWorldStore`, `useAirshipStore`, `useEconomyStore`, `useGachaStore`), gom về `SaveManager` duy nhất với auto-save thông minh (`debounce` + `beforeunload` / `visibilitychange`) và neo tàu đang bay gọn về bến đích khi tải lại.
+  - Bổ sung `validateAndMigrateSave` (safe merge tương thích ngược + từ chối file hỏng an toàn), xuất/nhập file `worldweb-save-v1-YYYYMMDD-HHmm.json`, nút `Lưu Game` trên TopHud và `SaveManagerModal` phong cách giấy kem có xác nhận 2 bước khi Đặt lại dữ liệu gốc.
 - [ ] **Ngày 3:** Vòng lặp tài nguyên cơ bản (`gold`, `gems`, `materials`, `food`), sản xuất theo thời gian trên 4 đảo.
 - [ ] **Ngày 4:** Nâng cấp Tầng 2 trên Đảo Người Chơi & mở rộng công trình kinh tế.
 - [ ] **Ngày 5:** Spawn Anh Hùng 3D (`HeroEntity`) trực tiếp lên đảo được gán (`assignedIslandId`), AI đi dạo/tuần tra nhẹ.

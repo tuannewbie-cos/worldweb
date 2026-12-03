@@ -17,7 +17,7 @@ Tài liệu này là "Hiến pháp" bắt buộc cho mọi phiên làm việc tr
 
 ## 3. Kiến Trúc Dữ Liệu & Mở Rộng Lâu Dài
 1. **Core Game Types (`src/types/game.ts`):** Định nghĩa kiểu dữ liệu lõi dùng chung (`PlayerIslandId`, `IslandThemeId`, `IslandFloorLevel`, `AirshipTierId`, `WalletState`, `InventoryItem`, `HeroEntity`, `GameSaveSnapshot`).
-2. **Pure-JSON Stores (`src/store/`):** Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]`) có cấu trúc thuần JSON (serializable), không chứa object Three.js hay hàm bên trong dữ liệu cần lưu — sẵn sàng kết nối `SaveManager` ở Ngày 2 và đóng gói Tauri ở Ngày 26–27.
+2. **Pure-JSON Stores & Centralized `SaveManager` (`src/services/save/`):** Mọi state cốt lõi (Đảo, Tàu bay, Ví tài nguyên, Túi đồ, Kho Anh Hùng `HeroEntity[]`, Tỉ lệ Gacha, Âm thanh) có cấu trúc thuần JSON (serializable), không chứa object Three.js hay hàm bên trong dữ liệu cần lưu. Mọi thao tác đọc/ghi bền vững đi duy nhất qua `SaveManager` (`ISaveStorageAdapter`, key `worldweb_save_data`, `saveVersion = 1`, auto-save debounce + Export/Import `.json`), cấm gọi `localStorage` phân tán trong từng store — sẵn sàng cắm `TauriFileStorageAdapter` ở Ngày 26–27.
 3. **Multi-World Registry (`src/worlds/registry.ts`):** Mỗi thế giới độc lập tại `src/worlds/<world-id>/`; 4 Đảo Người Chơi mang metadata `ownerLabel` & `floorLevel` sẵn sàng xây chồng tầng.
 4. **Module nhỏ gọn & WebGL sạch:** Giữ mỗi file ưu tiên dưới 250–300 dòng, dùng `InstancedMesh` + `emissive`, giới hạn `dpr={[1, 2]}`, `dispose()` sạch khi đổi theme/mốc tàu, khóa `OrbitControls` khi mở modal.
 

@@ -8,6 +8,7 @@ import { IslandThemePanel } from '@/components/ui/IslandThemePanel';
 import { AudioControlPanel } from '@/components/ui/AudioControlPanel';
 import { AirshipControlBar } from '@/components/ui/AirshipControlBar';
 import { ToastBanner } from '@/components/ui/ToastBanner';
+import { SaveManagerModal } from '@/components/ui/SaveManagerModal';
 import { ShopModal } from '@/features/shop/ShopModal';
 import { GachaModal } from '@/features/gacha/GachaModal';
 import { useWorldStore } from '@/store/useWorldStore';
@@ -65,6 +66,7 @@ export function App() {
       <InviteModal />
       <ShopModal />
       <GachaModal />
+      <SaveManagerModal />
     </main>
   );
 }

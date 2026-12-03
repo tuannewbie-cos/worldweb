@@ -15,8 +15,6 @@ const PERIOD_HOURS: Record<TimePeriodId, number> = {
   night: 22.0,
 };
 
-const ISLAND_THEMES_STORAGE_KEY = 'worldweb:archipelago-island-themes:v1';
-
 export const DEFAULT_ISLAND_THEMES: Record<IslandSlotId, SmallIslandThemeId> = {
   'island-1': 'japanese',
   'island-2': 'roman',
@@ -31,46 +29,16 @@ export const DEFAULT_ISLAND_PROGRESS: Record<IslandSlotId, IslandProgressMeta> =
   'island-4': { ownerLabel: 'Đảo Người Chơi 4', floorLevel: 1 },
 };
 
-const VALID_THEME_IDS: readonly SmallIslandThemeId[] = ['japanese', 'roman', 'hobbit', 'meadow'];
-
-function isValidThemeId(value: unknown): value is SmallIslandThemeId {
-  return typeof value === 'string' && VALID_THEME_IDS.includes(value as SmallIslandThemeId);
-}
-
-function loadStoredIslandThemes(): Record<IslandSlotId, SmallIslandThemeId> {
-  if (typeof window === 'undefined') return { ...DEFAULT_ISLAND_THEMES };
-  try {
-    const raw = window.localStorage.getItem(ISLAND_THEMES_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_ISLAND_THEMES };
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_ISLAND_THEMES };
-    const record = parsed as Record<string, unknown>;
-    return {
-      'island-1': isValidThemeId(record['island-1'])
-        ? record['island-1']
-        : DEFAULT_ISLAND_THEMES['island-1'],
-      'island-2': isValidThemeId(record['island-2'])
-        ? record['island-2']
-        : DEFAULT_ISLAND_THEMES['island-2'],
-      'island-3': isValidThemeId(record['island-3'])
-        ? record['island-3']
-        : DEFAULT_ISLAND_THEMES['island-3'],
-      'island-4': isValidThemeId(record['island-4'])
-        ? record['island-4']
-        : DEFAULT_ISLAND_THEMES['island-4'],
-    };
-  } catch {
-    return { ...DEFAULT_ISLAND_THEMES };
-  }
-}
-
-function saveStoredIslandThemes(themes: Record<IslandSlotId, SmallIslandThemeId>): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(ISLAND_THEMES_STORAGE_KEY, JSON.stringify(themes));
-  } catch {
-    // Ignore storage quota or privacy-mode errors gracefully
-  }
+export interface HydrateWorldPayload {
+  activeWorldId: string;
+  timeHours: number;
+  isRaining: boolean;
+  isAutoOrbit: boolean;
+  isAudioEnabled: boolean;
+  isMusicEnabled: boolean;
+  audioVolume: number;
+  islandThemes: Record<IslandSlotId, SmallIslandThemeId>;
+  islandFloorLevels: Record<IslandSlotId, number>;
 }
 
 interface WorldStoreState {
@@ -91,6 +59,7 @@ interface WorldStoreState {
   isAudioPanelOpen: boolean;
   isShopModalOpen: boolean;
   isGachaModalOpen: boolean;
+  isSaveModalOpen: boolean;
   focusedIslandSlot: IslandSlotId | null;
   islandThemes: Record<IslandSlotId, SmallIslandThemeId>;
   islandProgress: Record<IslandSlotId, IslandProgressMeta>;
@@ -115,11 +84,23 @@ interface WorldStoreState {
   setAudioPanelOpen: (open: boolean) => void;
   setShopModalOpen: (open: boolean) => void;
   setGachaModalOpen: (open: boolean) => void;
+  setSaveModalOpen: (open: boolean) => void;
   setIslandTheme: (slotId: IslandSlotId, themeId: SmallIslandThemeId) => void;
   resetIslandThemes: () => void;
+  hydrateWorld: (payload: HydrateWorldPayload) => void;
   showToast: (title: string, detail?: string) => void;
   clearToast: () => void;
 }
+
+const CLOSED_MODALS = {
+  isWorldModalOpen: false,
+  isInviteModalOpen: false,
+  isThemePanelOpen: false,
+  isAudioPanelOpen: false,
+  isShopModalOpen: false,
+  isGachaModalOpen: false,
+  isSaveModalOpen: false,
+};
 
 let toastSeq = 0;
 
@@ -135,15 +116,15 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
   isUiHidden: false,
   activeCameraPreset: 'overview',
   cameraRequestId: 0,
-  isWorldModalOpen: false,
-  isInviteModalOpen: false,
-  isThemePanelOpen: false,
-  isAudioPanelOpen: false,
-  isShopModalOpen: false,
-  isGachaModalOpen: false,
+  ...CLOSED_MODALS,
   focusedIslandSlot: null,
-  islandThemes: loadStoredIslandThemes(),
-  islandProgress: { ...DEFAULT_ISLAND_PROGRESS },
+  islandThemes: { ...DEFAULT_ISLAND_THEMES },
+  islandProgress: {
+    'island-1': { ...DEFAULT_ISLAND_PROGRESS['island-1'] },
+    'island-2': { ...DEFAULT_ISLAND_PROGRESS['island-2'] },
+    'island-3': { ...DEFAULT_ISLAND_PROGRESS['island-3'] },
+    'island-4': { ...DEFAULT_ISLAND_PROGRESS['island-4'] },
+  },
   toast: null,
 
   setActiveWorldId: (worldId) =>
@@ -201,102 +182,75 @@ export const useWorldStore = create<WorldStoreState>((set) => ({
     })),
 
   setWorldModalOpen: (open) =>
-    set({
-      isWorldModalOpen: open,
-      ...(open
-        ? {
-            isInviteModalOpen: false,
-            isThemePanelOpen: false,
-            isAudioPanelOpen: false,
-            isShopModalOpen: false,
-            isGachaModalOpen: false,
-          }
-        : {}),
-    }),
+    set({ ...(open ? CLOSED_MODALS : {}), isWorldModalOpen: open }),
 
   setInviteModalOpen: (open) =>
-    set({
-      isInviteModalOpen: open,
-      ...(open
-        ? {
-            isWorldModalOpen: false,
-            isThemePanelOpen: false,
-            isAudioPanelOpen: false,
-            isShopModalOpen: false,
-            isGachaModalOpen: false,
-          }
-        : {}),
-    }),
+    set({ ...(open ? CLOSED_MODALS : {}), isInviteModalOpen: open }),
 
   setThemePanelOpen: (open, focusSlot = null) =>
     set({
+      ...(open ? CLOSED_MODALS : {}),
       isThemePanelOpen: open,
       focusedIslandSlot: open ? focusSlot : null,
-      ...(open
-        ? {
-            isWorldModalOpen: false,
-            isInviteModalOpen: false,
-            isAudioPanelOpen: false,
-            isShopModalOpen: false,
-            isGachaModalOpen: false,
-          }
-        : {}),
     }),
 
   setAudioPanelOpen: (open) =>
-    set({
-      isAudioPanelOpen: open,
-      ...(open
-        ? {
-            isWorldModalOpen: false,
-            isInviteModalOpen: false,
-            isThemePanelOpen: false,
-            isShopModalOpen: false,
-            isGachaModalOpen: false,
-          }
-        : {}),
-    }),
+    set({ ...(open ? CLOSED_MODALS : {}), isAudioPanelOpen: open }),
 
   setShopModalOpen: (open) =>
-    set({
-      isShopModalOpen: open,
-      ...(open
-        ? {
-            isWorldModalOpen: false,
-            isInviteModalOpen: false,
-            isThemePanelOpen: false,
-            isAudioPanelOpen: false,
-            isGachaModalOpen: false,
-          }
-        : {}),
-    }),
+    set({ ...(open ? CLOSED_MODALS : {}), isShopModalOpen: open }),
 
   setGachaModalOpen: (open) =>
-    set({
-      isGachaModalOpen: open,
-      ...(open
-        ? {
-            isWorldModalOpen: false,
-            isInviteModalOpen: false,
-            isThemePanelOpen: false,
-            isAudioPanelOpen: false,
-            isShopModalOpen: false,
-          }
-        : {}),
-    }),
+    set({ ...(open ? CLOSED_MODALS : {}), isGachaModalOpen: open }),
+
+  setSaveModalOpen: (open) =>
+    set({ ...(open ? CLOSED_MODALS : {}), isSaveModalOpen: open }),
 
   setIslandTheme: (slotId, themeId) =>
-    set((state) => {
-      const next = { ...state.islandThemes, [slotId]: themeId };
-      saveStoredIslandThemes(next);
-      return { islandThemes: next };
-    }),
+    set((state) => ({
+      islandThemes: { ...state.islandThemes, [slotId]: themeId },
+    })),
 
-  resetIslandThemes: () => {
-    const defaults = { ...DEFAULT_ISLAND_THEMES };
-    saveStoredIslandThemes(defaults);
-    set({ islandThemes: defaults });
-  },
+  resetIslandThemes: () => set({ islandThemes: { ...DEFAULT_ISLAND_THEMES } }),
+
+  hydrateWorld: (payload) =>
+    set((state) => {
+      const worldChanged = state.activeWorldId !== payload.activeWorldId;
+      return {
+        activeWorldId: payload.activeWorldId,
+        timeHours: ((payload.timeHours % 24) + 24) % 24,
+        isRaining: payload.isRaining,
+        isAutoOrbit: payload.isAutoOrbit,
+        isAudioEnabled: payload.isAudioEnabled,
+        isMusicEnabled: payload.isMusicEnabled,
+        audioVolume: Math.max(0, Math.min(1, payload.audioVolume)),
+        islandThemes: { ...payload.islandThemes },
+        islandProgress: {
+          'island-1': {
+            ownerLabel: DEFAULT_ISLAND_PROGRESS['island-1'].ownerLabel,
+            floorLevel: payload.islandFloorLevels['island-1'],
+          },
+          'island-2': {
+            ownerLabel: DEFAULT_ISLAND_PROGRESS['island-2'].ownerLabel,
+            floorLevel: payload.islandFloorLevels['island-2'],
+          },
+          'island-3': {
+            ownerLabel: DEFAULT_ISLAND_PROGRESS['island-3'].ownerLabel,
+            floorLevel: payload.islandFloorLevels['island-3'],
+          },
+          'island-4': {
+            ownerLabel: DEFAULT_ISLAND_PROGRESS['island-4'].ownerLabel,
+            floorLevel: payload.islandFloorLevels['island-4'],
+          },
+        },
+        ...(worldChanged
+          ? {
+              activeCameraPreset: 'overview' as CameraPresetId,
+              cameraRequestId: state.cameraRequestId + 1,
+            }
+          : {}),
+      };
+    }),
 
   showToast: (title, detail) => {
     toastSeq += 1;

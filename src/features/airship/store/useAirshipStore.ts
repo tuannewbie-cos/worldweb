@@ -8,9 +8,7 @@ import type {
   AirshipUnitState,
 } from '../types';
 
-const TIERS_STORAGE_KEY = 'worldweb:airship-fleet-tiers:v2';
-
-const DEFAULT_SHIP_TIERS: Record<AirshipId, AirshipTierId> = {
+export const DEFAULT_SHIP_TIERS: Record<AirshipId, AirshipTierId> = {
   'island-1': 3,
   'island-2': 2,
   'island-3': 1,
@@ -24,65 +22,31 @@ const SHIP_META: Record<AirshipId, { label: string; accentColor: string }> = {
   'island-4': { label: 'Tàu Đảo 4', accentColor: '#F2B83B' },
 };
 
-function isValidTier(v: unknown): v is AirshipTierId {
-  return v === 1 || v === 2 || v === 3;
-}
-
-function loadStoredTiers(): Record<AirshipId, AirshipTierId> {
-  if (typeof window === 'undefined') return { ...DEFAULT_SHIP_TIERS };
-  try {
-    const raw = window.localStorage.getItem(TIERS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_SHIP_TIERS };
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SHIP_TIERS };
-    const rec = parsed as Record<string, unknown>;
-    return {
-      'island-1': isValidTier(rec['island-1']) ? rec['island-1'] : DEFAULT_SHIP_TIERS['island-1'],
-      'island-2': isValidTier(rec['island-2']) ? rec['island-2'] : DEFAULT_SHIP_TIERS['island-2'],
-      'island-3': isValidTier(rec['island-3']) ? rec['island-3'] : DEFAULT_SHIP_TIERS['island-3'],
-      'island-4': isValidTier(rec['island-4']) ? rec['island-4'] : DEFAULT_SHIP_TIERS['island-4'],
-    };
-  } catch {
-    return { ...DEFAULT_SHIP_TIERS };
-  }
-}
-
-function saveStoredTiers(ships: Record<AirshipId, AirshipUnitState>): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const payload: Record<AirshipId, AirshipTierId> = {
-      'island-1': ships['island-1'].tier,
-      'island-2': ships['island-2'].tier,
-      'island-3': ships['island-3'].tier,
-      'island-4': ships['island-4'].tier,
-    };
-    window.localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage errors gracefully
-  }
-}
-
-function createInitialFleet(): Record<AirshipId, AirshipUnitState> {
-  const storedTiers = loadStoredTiers();
-  const makeUnit = (id: AirshipId): AirshipUnitState => ({
+function makeDockedUnit(
+  id: AirshipId,
+  tier: AirshipTierId,
+  dockId: AirshipDockId = id,
+): AirshipUnitState {
+  return {
     id,
     homeIslandId: id,
     label: SHIP_META[id].label,
     accentColor: SHIP_META[id].accentColor,
-    tier: storedTiers[id],
+    tier,
     tierChangeSeq: 0,
-    // Each of the 4 Player Islands spawns its own Airship docked at its home pier!
     flight: {
       status: 'docked',
-      dockId: id,
+      dockId,
     },
-  });
+  };
+}
 
+export function createDefaultAirshipFleet(): Record<AirshipId, AirshipUnitState> {
   return {
-    'island-1': makeUnit('island-1'),
-    'island-2': makeUnit('island-2'),
-    'island-3': makeUnit('island-3'),
-    'island-4': makeUnit('island-4'),
+    'island-1': makeDockedUnit('island-1', DEFAULT_SHIP_TIERS['island-1'], 'island-1'),
+    'island-2': makeDockedUnit('island-2', DEFAULT_SHIP_TIERS['island-2'], 'island-2'),
+    'island-3': makeDockedUnit('island-3', DEFAULT_SHIP_TIERS['island-3'], 'island-3'),
+    'island-4': makeDockedUnit('island-4', DEFAULT_SHIP_TIERS['island-4'], 'island-4'),
   };
 }
 
@@ -104,6 +68,12 @@ export function computeParkingSlot(
   return idx >= 0 ? idx : 0;
 }
 
+export interface HydrateAirshipsPayload {
+  ships: Record<AirshipId, { tier: AirshipTierId; dockId: AirshipDockId }>;
+  selectedShipId: AirshipId;
+  flightSpeedMultiplier: number;
+}
+
 interface AirshipStoreState {
   ships: Record<AirshipId, AirshipUnitState>;
   selectedShipId: AirshipId;
@@ -117,6 +87,7 @@ interface AirshipStoreState {
   dispatchShipToDock: (shipId: AirshipId, targetDockId: AirshipDockId) => boolean;
   dispatchSelectedShipToDock: (targetDockId: AirshipDockId) => boolean;
   completeShipFlight: (shipId: AirshipId) => void;
+  hydrateAirships: (payload: HydrateAirshipsPayload) => void;
   setPanelExpanded: (expanded: boolean) => void;
   togglePanelExpanded: () => void;
 }
@@ -124,7 +95,7 @@ interface AirshipStoreState {
 let flightCounter = 0;
 
 export const useAirshipStore = create<AirshipStoreState>((set, get) => ({
-  ships: createInitialFleet(),
+  ships: createDefaultAirshipFleet(),
   selectedShipId: 'island-1',
   flightSpeedMultiplier: 1.0,
   progress: {
@@ -139,16 +110,16 @@ export const useAirshipStore = create<AirshipStoreState>((set, get) => ({
   selectShipTier: (shipId, tier) =>
     set((state) => {
       const current = state.ships[shipId];
-      const nextShips: Record<AirshipId, AirshipUnitState> = {
-        ...state.ships,
-        [shipId]: {
-          ...current,
-          tier,
-          tierChangeSeq: current.tierChangeSeq + 1,
+      return {
+        ships: {
+          ...state.ships,
+          [shipId]: {
+            ...current,
+            tier,
+            tierChangeSeq: current.tierChangeSeq + 1,
+          },
         },
       };
-      saveStoredTiers(nextShips);
-      return { ships: nextShips };
     }),
 
   setFlightSpeedMultiplier: (speed) =>
@@ -205,6 +176,20 @@ export const useAirshipStore = create<AirshipStoreState>((set, get) => ({
           },
         },
       };
+    }),
+
+  hydrateAirships: (payload) =>
+    set({
+      ships: {
+        'island-1': makeDockedUnit('island-1', payload.ships['island-1'].tier, payload.ships['island-1'].dockId),
+        'island-2': makeDockedUnit('island-2', payload.ships['island-2'].tier, payload.ships['island-2'].dockId),
+        'island-3': makeDockedUnit('island-3', payload.ships['island-3'].tier, payload.ships['island-3'].dockId),
+        'island-4': makeDockedUnit('island-4', payload.ships['island-4'].tier, payload.ships['island-4'].dockId),
+      },
+      selectedShipId: payload.selectedShipId,
+      flightSpeedMultiplier: Number(
+        Math.max(0.25, Math.min(5.0, payload.flightSpeedMultiplier)).toFixed(2),
+      ),
     }),
 
   setPanelExpanded: (expanded) => set({ isPanelExpanded: expanded }),
